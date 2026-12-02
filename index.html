@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سامانەی گشتیی تجمیع و شیکاریی داتای گەورەی ئێکسڵ</title>
+
+  <script>
+    (function loadLibsSmart() {
+      const libs = [
+        {
+          local: "libs/xlsx.full.min.js",
+          cdn: "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"
+        },
+        {
+          local: "libs/chart.umd.min.js",
+          cdn: "https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"
+        }
+      ];
+
+      libs.forEach((lib) => {
+        const el = document.createElement("script");
+        el.src = lib.local;
+        el.async = false;
+        el.onerror = () => {
+          const fb = document.createElement("script");
+          fb.src = lib.cdn;
+          fb.async = false;
+          document.head.appendChild(fb);
+        };
+        document.head.appendChild(el);
+      });
+    })();
+  </script>
+
+  <style>
+    @font-face {
+      font-family: "BNazaninLocal";
+      src: local("B Nazanin"), local("BNazanin"), local("Nazanin"), local("XB Niloofar");
+    }
+
+    @font-face {
+      font-family: "KurdishCleanLocal";
+      src: local("Noto Naskh Arabic"), local("Tahoma"), local("Segoe UI"), local("Arial");
+    }
+
+    :root {
+      --bg-page: #e9eff5;
+      --bg-card: #ffffff;
+      --bg-soft: #f5f8fb;
+      --bg-total: #dce6f1;
+      --primary: #143252;
+      --primary-hover: #1e4773;
+      --accent: #0f766e;
+      --accent-hover: #0b5c56;
+      --text-main: #182230;
+      --text-muted: #55657d;
+      --border: #c6d3e1;
+      --shadow-sm: 0 2px 8px rgba(20, 50, 82, 0.06);
+      --shadow-md: 0 8px 24px rgba(20, 50, 82, 0.10);
+      --font-ckb: "KurdishCleanLocal", Tahoma, "Segoe UI", Arial, sans-serif;
+      --font-fa: "BNazaninLocal", "B Nazanin", Nazanin, Tahoma, sans-serif;
+      --active-font: var(--font-ckb);
+      --base-size: 14.5px;
+    }
+
+    body.lang-fa {
+      --active-font: var(--font-fa);
+      --base-size: 17px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--active-font);
+      font-size: var(--base-size);
+      line-height: 1.75;
+      color: var(--text-main);
+      background: linear-gradient(180deg, #e3ebf3 0%, var(--bg-page) 220px);
+      min-height: 100vh;
+    }
+
+    .topbar {
+      background: linear-gradient(125deg, var(--primary) 0%, #1f4975 55%, #0f5c6e 100%);
+      color: #ffffff;
+      padding: 20px 18px;
+      box-shadow: var(--shadow-md);
+      border-bottom: 3px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .topbar-inner {
+      max-width: 1340px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand-title {
+      margin: 0 0 4px;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+    }
+
+    .brand-sub {
+      margin: 0;
+      font-size: 13.5px;
+      opacity: 0.92;
+    }
+
+    .lang-group {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      gap: 4px;
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: #ffffff;
+      font-family: var(--active-font);
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 7px 15px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .lang-btn.active,
+    .lang-btn:hover {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+
+    .wrapper {
+      max-width: 1340px;
+      margin: 22px auto 0;
+      padding: 0 16px 36px;
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 0 0 14px;
+      padding-bottom: 10px;
+      border-bottom: 1.5px solid #e6edf5;
+      color: var(--primary);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .file-box {
+      background: var(--bg-soft);
+      border: 1.5px dashed #9fb3c8;
+      border-radius: 11px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    input[type="file"] {
+      width: 100%;
+      font-family: var(--active-font);
+      font-size: 13.5px;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .fields-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    .field label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .field select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--text-main);
+      font-family: var(--active-font);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .field select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(20, 50, 82, 0.12);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 9px;
+      padding: 10px 18px;
+      font-family: var(--active-font);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(20, 50, 82, 0.18);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-accent {
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 3px 10px rgba(15, 118, 110, 0.18);
+    }
+
+    .btn-accent:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-light {
+      background: #e7eef5;
+      color: var(--primary);
+    }
+
+    .btn-light:hover {
+      background: #d7e3ef;
+    }
+
+    .progress-track {
+      margin-top: 14px;
+      height: 10px;
+      background: #e4ebf2;
+      border-radius: 999px;
+      overflow: hidden;
+      display: none;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #14b8a6);
+      transition: width 0.2s ease;
+    }
+
+    .status-msg {
+      margin-top: 10px;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 13px 15px;
+    }
+
+    .stat-label {
+      display: block;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .table-box {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th, td {
+      border: 1px solid #d5dfe9;
+      padding: 9px 12px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th {
+      background: var(--primary);
+      color: #ffffff;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    tbody tr:nth-child(even) td {
+      background: #f9fbfd;
+    }
+
+    tbody tr:hover td {
+      background: #eef5fc;
+    }
+
+    tbody tr.total-row td {
+      background: var(--bg-total);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .charts-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 18px;
+      margin-top: 22px;
+    }
+
+    .chart-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .chart-heading {
+      margin: 0 0 12px;
+      text-align: center;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .credit-footer {
+      margin-top: 26px;
+      padding: 16px 12px 32px;
+      text-align: center;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 640px) {
+      .brand-title { font-size: 18px; }
+      .panel { padding: 15px; border-radius: 12px; }
+      .btn { width: 100%; text-align: center; }
+      .charts-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <h1 class="brand-title" id="uiTitle">سامانەی گشتیی تجمیع و شیکاریی داتای گەورەی ئێکسڵ</h1>
+        <p class="brand-sub" id="uiSub">بێ سنوور لە سەتر و ستوون — پۆلێنکردن بەپێی مانگ، دهک، ماوە و داشکان لەگەڵ شیتی مانگانە و چارت</p>
+      </div>
+      <div class="lang-group">
+        <button type="button" class="lang-btn active" id="langCkb" onclick="switchLang('ckb')">کوردی</button>
+        <button type="button" class="lang-btn" id="langFa" onclick="switchLang('fa')">فارسی (نازنین)</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrapper">
+    <section class="panel">
+      <div class="panel-header" id="secStep1">١. هەڵبژاردنی فایل و دیاریکردنی ستوونەکان</div>
+
+      <div class="file-box">
+        <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" />
+      </div>
+
+      <div class="fields-grid">
+        <div class="field">
+          <label for="sheetSel" id="lblSheet">شیت (Sheet)</label>
+          <select id="sheetSel"></select>
+        </div>
+        <div class="field">
+          <label for="descSel" id="lblDesc">ستوونی دەق / تعرفه / کاڵا</label>
+          <select id="descSel"></select>
+        </div>
+        <div class="field">
+          <label for="decileSel" id="lblDecile">ستوونی دهک / پۆل (ئەگەر هەبێت)</label>
+          <select id="decileSel"></select>
+        </div>
+        <div class="field">
+          <label for="monthSel" id="lblMonth">ستوونی مانگ (ئەگەر هەبێت)</label>
+          <select id="monthSel"></select>
+        </div>
+        <div class="field">
+          <label for="countSel" id="lblCount">ستوونی ژمارە / تعداد</label>
+          <select id="countSel"></select>
+        </div>
+        <div class="field">
+          <label for="amountSel" id="lblAmount">ستوونی بڕی پارە / مبلغ</label>
+          <select id="amountSel"></select>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="btnRun">شیکاری و کۆکردنەوەی هەموو ڕیزەکان</button>
+        <button type="button" class="btn btn-accent" id="btnExport">داگرتنی ئێکسڵ بە شیتی هەر مانگێک (.xlsx)</button>
+      </div>
+
+      <div class="progress-track" id="progTrack">
+        <div class="progress-fill" id="progFill"></div>
+      </div>
+      <div class="status-msg" id="statusMsg">هیچ فایلێک بار نەکراوە؛ فایلی ئێکسڵەکەت هەڵبژێرە.</div>
+    </section>
+
+    <section class="panel" id="filterPanel" style="display:none;">
+      <div class="panel-header" id="secStep2">٢. جیاکردنەوە و فلتەرکردنی ئەنجامەکان بەپێی تایبەتمەندی</div>
+      <div class="fields-grid">
+        <div class="field">
+          <label for="fMonth" id="lblFMonth">فلتەری مانگ</label>
+          <select id="fMonth"></select>
+        </div>
+        <div class="field">
+          <label for="fDecile" id="lblFDecile">فلتەری دهک / پۆل</label>
+          <select id="fDecile"></select>
+        </div>
+        <div class="field">
+          <label for="fDuration" id="lblFDuration">فلتەری ماوە</label>
+          <select id="fDuration"></select>
+        </div>
+        <div class="field">
+          <label for="fDiscount" id="lblFDiscount">فلتەری داشکان / تخفیف</label>
+          <select id="fDiscount"></select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-light" id="btnReset">بەتاڵکردنەوەی فلتەرەکان</button>
+      </div>
+    </section>
+
+    <section class="panel" id="resultPanel" style="display:none;">
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="table-box">
+        <table id="dataTable"></table>
+      </div>
+      <div class="charts-row">
+        <div class="chart-card">
+          <h3 class="chart-heading" id="tChartAmt">نموداری کۆی مبلغ بەپێی گرووپ</h3>
+          <canvas id="chartAmt"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3 class="chart-heading" id="tChartCnt">نموداری کۆی تعداد بەپێی گرووپ</h3>
+          <canvas id="chartCnt"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="credit-footer" id="uiFooter">
+    دروستکردنی بەرنامە: Gemini — خاوەنی بیرۆکە و سەرپەرشتی: کاک مەسعوود (گونجاو بۆ ویندۆز و مۆبایل و ئامادە بۆ GitHub Pages)
+  </footer>
+
+  <script>
+    const TEXTS = {
+      ckb: {
+        title: "سامانەی گشتیی تجمیع و شیکاریی داتای گەورەی ئێکسڵ",
+        sub: "بێ سنوور لە سەتر و ستوون — پۆلێنکردن بەپێی مانگ، دهک، ماوە و داشکان لەگەڵ شیتی مانگانە و چارت",
+        sec1: "١. هەڵبژاردنی فایل و دیاریکردنی ستوونەکان",
+        sheet: "شیت (Sheet)",
+        desc: "ستوونی دەق / تعرفه / کاڵا",
+        decile: "ستوونی دهک / پۆل (ئەگەر هەبێت)",
+        month: "ستوونی مانگ (ئەگەر هەبێت)",
+        count: "ستوونی ژمارە / تعداد",
+        amount: "ستوونی بڕی پارە / مبلغ",
+        run: "شیکاری و کۆکردنەوەی هەموو ڕیزەکان",
+        export: "داگرتنی ئێکسڵ بە شیتی هەر مانگێک (.xlsx)",
+        sec2: "٢. جیاکردنەوە و فلتەرکردنی ئەنجامەکان بەپێی تایبەتمەندی",
+        fMonth: "فلتەری مانگ",
+        fDecile: "فلتەری دهک / پۆل",
+        fDuration: "فلتەری ماوە",
+        fDiscount: "فلتەری داشکان / تخفیف",
+        reset: "بەتاڵکردنەوەی فلتەرەکان",
+        allM: "هەموو مانگەکان",
+        allDec: "هەموو دهکەکان",
+        allDur: "هەموو ماوەکان",
+        allDisc: "هەموو داشکانەکان",
+        noFile: "هیچ فایلێک بار نەکراوە؛ فایلی ئێکسڵەکەت هەڵبژێرە.",
+        needFile: "تکایە سەرەتا فایلێک هەڵبژێرە.",
+        needData: "هیچ داتایەکی کۆکراوە نییە؛ سەرەتا شیکاری بکە.",
+        loadingLib: "فایل هەڵبژێردرا؛ لە حاڵەتی هێنانی کتێبخانەی XLSXدایە...",
+        libFail: "کتێبخانەی XLSX بار نەکرا؛ ئەگەر ئۆفلاینیت، فایلی libs/xlsx.full.min.js دابنێ.",
+        proc: (n, tot, p) => `شیکارکردن... ${n.toLocaleString()} لە ${tot.toLocaleString()} ڕیز (${p}٪)`,
+        done: (tot, grp) => `تەواو بوو! هەموو ${tot.toLocaleString()} ڕیز کۆکرانەوە بۆ ${grp.toLocaleString()} گرووپ.`,
+        loaded: (s, r, c) => `شیتی «${s}» بار کرا: ${r.toLocaleString()} ڕیز و ${c} ستوون.`,
+        kRows: "کۆی ڕیزەکانی فایل",
+        kGroups: "ژمارەی گرووپەکان",
+        kCount: "کۆی تعداد",
+        kAmount: "کۆی مبلغ",
+        hIdx: "#",
+        hMonth: "مانگ / بەش",
+        hDecile: "دهک / پۆل",
+        hDur: "ماوە",
+        hDisc: "تخفیف / داشکان",
+        hCount: "کۆی تعداد",
+        hAmount: "کۆی مبلغ",
+        hShare: "ڕێژەی مبلغ",
+        total: "کۆی گشتی",
+        cAmtTitle: "نموداری کۆی مبلغ بەپێی گرووپ",
+        cCntTitle: "نموداری کۆی تعداد بەپێی گرووپ",
+        cAmtLbl: "کۆی مبلغ",
+        cCntLbl: "کۆی تعداد",
+        mPref: "مانگی",
+        gen: "گشتی",
+        othDec: "سایر / بێ دهک",
+        cap10: "دهک ۱۰ / سرانه کامل",
+        unkDur: "نادیار / متفرقه",
+        y1: "١ ساله",
+        m6: "٦ ماهه",
+        m3: "٣ ماهه",
+        m1: "١ ماهه",
+        noDisc: "کامل / بێ داشکان",
+        free: "رایگان",
+        full: "کامل",
+        discSuf: "٪ تخفیف",
+        noneOpt: "— نییە / خۆکار —",
+        footer: "دروستکردنی بەرنامە: Gemini — خاوەنی بیرۆکە و سەرپەرشتی: کاک مەسعوود (گونجاو بۆ ویندۆز و مۆبایل و ئامادە بۆ GitHub Pages)"
+      },
+      fa: {
+        title: "سامانه جامع تجمیع و تحلیل داده‌های حجیم اکسل",
+        sub: "نامحدود در تعداد سطر و ستون — دسته‌بندی بر اساس ماه، دهک، مدت و تخفیف همراه با شیت ماهانه و نمودار",
+        sec1: "۱. انتخاب فایل و تعیین ستون‌ها",
+        sheet: "شیت (Sheet)",
+        desc: "ستون شرح / تعرفه / کالا",
+        decile: "ستون دهک / گروه (در صورت وجود)",
+        month: "ستون ماه (در صورت وجود)",
+        count: "ستون تعداد",
+        amount: "ستون مبلغ",
+        run: "تحلیل و تجمیع تمام ردیف‌ها",
+        export: "دانلود اکسل با شیت هر ماه (.xlsx)",
+        sec2: "۲. تفکیک و فیلتر نتایج بر اساس ویژگی‌ها",
+        fMonth: "فیلتر ماه",
+        fDecile: "فیلتر دهک / گروه",
+        fDuration: "فیلتر مدت",
+        fDiscount: "فیلتر تخفیف",
+        reset: "حذف فیلترها",
+        allM: "همه ماه‌ها",
+        allDec: "همه دهک‌ها",
+        allDur: "همه مدت‌ها",
+        allDisc: "همه تخفیف‌ها",
+        noFile: "هنوز فایلی بارگذاری نشده است؛ فایل اکسل خود را انتخاب کنید.",
+        needFile: "لطفاً ابتدا یک فایل انتخاب کنید.",
+        needData: "داده‌ای برای خروجی وجود ندارد؛ ابتدا تحلیل را انجام دهید.",
+        loadingLib: "فایل انتخاب شد؛ در حال بارگذاری کتابخانه XLSX...",
+        libFail: "کتابخانه XLSX بارگذاری نشد؛ در صورت آفلاین بودن، فایل libs/xlsx.full.min.js را قرار دهید.",
+        proc: (n, tot, p) => `در حال پردازش... ${n.toLocaleString()} از ${tot.toLocaleString()} ردیف (${p}٪)`,
+        done: (tot, grp) => `انجام شد! تمام ${tot.toLocaleString()} ردیف در ${grp.toLocaleString()} گروه تجمیع شدند.`,
+        loaded: (s, r, c) => `شیت «${s}» بارگذاری شد: ${r.toLocaleString()} ردیف و ${c} ستون.`,
+        kRows: "کل ردیف‌های فایل",
+        kGroups: "تعداد گروه‌ها",
+        kCount: "جمع تعداد",
+        kAmount: "جمع مبلغ",
+        hIdx: "#",
+        hMonth: "ماه / بخش",
+        hDecile: "دهک / گروه",
+        hDur: "مدت",
+        hDisc: "تخفیف",
+        hCount: "جمع تعداد",
+        hAmount: "جمع مبلغ",
+        hShare: "سهم مبلغ",
+        total: "جمع کل",
+        cAmtTitle: "نمودار جمع مبلغ به تفکیک گروه",
+        cCntTitle: "نمودار جمع تعداد به تفکیک گروه",
+        cAmtLbl: "جمع مبلغ",
+        cCntLbl: "جمع تعداد",
+        mPref: "ماه",
+        gen: "عمومی",
+        othDec: "سایر / بدون دهک",
+        cap10: "دهک ۱۰ / سرانه کامل",
+        unkDur: "نامشخص / متفرقه",
+        y1: "۱ ساله",
+        m6: "۶ ماهه",
+        m3: "۳ ماهه",
+        m1: "۱ ماهه",
+        noDisc: "کامل / بدون تخفیف",
+        free: "رایگان",
+        full: "کامل",
+        discSuf: "٪ تخفیف",
+        noneOpt: "— ندارد / خودکار —",
+        footer: "توسعه برنامه: Gemini — ایده‌پرداز و راهبر: خاڵۆ مسعود (سازگار با ویندوز و موبایل و آماده برای GitHub Pages)"
+      }
+    };
+
+    let langNow = "ckb";
+    let wbRaw = null;
+    let fileQueued = null;
+    let rowsAll = [];
+    let colsAll = [];
+    let aggRows = [];
+    let filtRows = [];
+    let chartA = null;
+    let chartC = null;
+
+    const $ = (id) => document.getElementById(id);
+    const tr = () => TEXTS[langNow];
+
+    function switchLang(code) {
+      langNow = code;
+      document.documentElement.lang = code === "fa" ? "fa" : "ckb";
+      document.body.classList.toggle("lang-fa", code === "fa");
+      $("langCkb").classList.toggle("active", code === "ckb");
+      $("langFa").classList.toggle("active", code === "fa");
+
+      const d = tr();
+      document.title = d.title;
+      $("uiTitle").textContent = d.title;
+      $("uiSub").textContent = d.sub;
+      $("secStep1").textContent = d.sec1;
+      $("lblSheet").textContent = d.sheet;
+      $("lblDesc").textContent = d.desc;
+      $("lblDecile").textContent = d.decile;
+      $("lblMonth").textContent = d.month;
+      $("lblCount").textContent = d.count;
+      $("lblAmount").textContent = d.amount;
+      $("btnRun").textContent = d.run;
+      $("btnExport").textContent = d.export;
+      $("secStep2").textContent = d.sec2;
+      $("lblFMonth").textContent = d.fMonth;
+      $("lblFDecile").textContent = d.fDecile;
+      $("lblFDuration").textContent = d.fDuration;
+      $("lblFDiscount").textContent = d.fDiscount;
+      $("btnReset").textContent = d.reset;
+      $("tChartAmt").textContent = d.cAmtTitle;
+      $("tChartCnt").textContent = d.cCntTitle;
+      $("uiFooter").textContent = d.footer;
+
+      if (!rowsAll.length && !fileQueued) {
+        $("statusMsg").textContent = d.noFile;
+      }
+      if (aggRows.length) {
+        syncFilters();
+        renderFiltered();
+      }
+    }
+
+    function normDigits(v) {
+      return String(v ?? "")
+        .replace(/[٠-٩]/g, (c) => "0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(c)])
+        .replace(/[۰-۹]/g, (c) => "0123456789"["۰۱۲۳۴۵۶۷۸۹".indexOf(c)]);
+    }
+
+    function parseAttrs(descVal, decVal) {
+      const d = tr();
+      const s = normDigits(descVal).replace(/اعنبار/g, "اعتبار").replace(/\s+/g, "");
+
+      let decile = d.othDec;
+      if (s.includes("خوداظهاریسرانهکامل")) {
+        decile = d.cap10;
+      } else {
+        const mDec = s.match(/(?:دهک|د)(\d+)/);
+        if (mDec) {
+          decile = `دهک ${mDec[1]}`;
+        } else if (decVal !== "" && decVal !== null && decVal !== undefined) {
+          const n = Number(normDigits(decVal));
+          if (!Number.isNaN(n) && n > 0) decile = `دهک ${n}`;
+        }
+      }
+
+      let duration = d.unkDur;
+      if (s.includes("1ساله") || s.includes("یکساله")) duration = d.y1;
+      else if (s.includes("6ماهه") || s.includes("ششماهه")) duration = d.m6;
+      else if (s.includes("3ماهه")) duration = d.m3;
+      else if (s.includes("1ماهه")) duration = d.m1;
+
+      let discount = d.noDisc;
+      const mDisc = s.match(/(\d+)(?:درصد|٪|%)/);
+      if (mDisc) discount = `${mDisc[1]}${d.discSuf}`;
+      else if (s.includes("رایگان")) discount = d.free;
+      else if (s.includes("کامل")) discount = d.full;
+
+      return { decile, duration, discount };
+    }
+
+    function fillColSelects(headers) {
+      const d = tr();
+      const list = [$("descSel"), $("decileSel"), $("monthSel"), $("countSel"), $("amountSel")];
+      list.forEach((sel, i) => {
+        sel.innerHTML = "";
+        if (i === 1 || i === 2) {
+          const op = document.createElement("option");
+          op.value = "";
+          op.textContent = d.noneOpt;
+          sel.appendChild(op);
+        }
+        headers.forEach((h) => {
+          const op = document.createElement("option");
+          op.value = h;
+          op.textContent = h;
+          sel.appendChild(op);
+        });
+      });
+
+      const pick = (keys) => headers.find((h) => keys.some((k) => String(h).includes(k))) || "";
+      $("descSel").value = pick(["تعرفه", "شرح", "کاڵا", "کالا", "نام", "عنوان"]) || headers[0] || "";
+      $("decileSel").value = pick(["دهک", "گروه", "پۆل"]);
+      $("monthSel").value = pick(["ماه", "مانگ"]);
+      $("countSel").value = pick(["تعداد", "ژمارە", "عدد"]) || headers[0] || "";
+      $("amountSel").value = pick(["مبلغ", "پارە", "قیمت", "جمع"]) || headers[0] || "";
+    }
+
+    function readWorkbook(file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const bytes = new Uint8Array(ev.target.result);
+        wbRaw = XLSX.read(bytes, { type: "array" });
+        $("sheetSel").innerHTML = "";
+        wbRaw.SheetNames.forEach((name) => {
+          const op = document.createElement("option");
+          op.value = name;
+          op.textContent = name;
+          $("sheetSel").appendChild(op);
+        });
+        loadSheet(wbRaw.SheetNames[0]);
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function loadSheet(name) {
+      if (typeof XLSX === "undefined") {
+        $("statusMsg").textContent = tr().libFail;
+        return;
+      }
+      const ws = wbRaw.Sheets[name];
+      rowsAll = XLSX.utils.sheet_to_json(ws, { defval: "" });
+      colsAll = rowsAll.length ? Object.keys(rowsAll[0]) : [];
+      fillColSelects(colsAll);
+      $("statusMsg").textContent = tr().loaded(name, rowsAll.length, colsAll.length);
+    }
+
+    $("excelFile").addEventListener("change", (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      fileQueued = f;
+      if (typeof XLSX === "undefined") {
+        $("statusMsg").textContent = tr().loadingLib;
+        let tries = 0;
+        const timer = setInterval(() => {
+          tries++;
+          if (typeof XLSX !== "undefined") {
+            clearInterval(timer);
+            readWorkbook(fileQueued);
+          } else if (tries > 25) {
+            clearInterval(timer);
+            $("statusMsg").textContent = tr().libFail;
+          }
+        }, 200);
+        return;
+      }
+      readWorkbook(f);
+    });
+
+    $("sheetSel").addEventListener("change", () => {
+      if (wbRaw && $("sheetSel").value) loadSheet($("sheetSel").value);
+    });
+
+    function fillFilterBox(el, vals, allText, numSort = false) {
+      const prev = el.value || "__ALL__";
+      const uniq = Array.from(new Set(vals)).sort((a, b) => {
+        if (numSort) {
+          const na = Number(normDigits(a));
+          const nb = Number(normDigits(b));
+          if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
+        }
+        return String(a).localeCompare(String(b), "fa");
+      });
+      el.innerHTML = `<option value="__ALL__">${allText}</option>`;
+      uniq.forEach((v) => {
+        const op = document.createElement("option");
+        op.value = String(v);
+        op.textContent = String(v);
+        el.appendChild(op);
+      });
+      el.value = uniq.map(String).includes(prev) ? prev : "__ALL__";
+    }
+
+    function syncFilters() {
+      const d = tr();
+      fillFilterBox($("fMonth"), aggRows.map((x) => x.month), d.allM, true);
+      fillFilterBox($("fDecile"), aggRows.map((x) => x.decile), d.allDec, false);
+      fillFilterBox($("fDuration"), aggRows.map((x) => x.duration), d.allDur, false);
+      fillFilterBox($("fDiscount"), aggRows.map((x) => x.discount), d.allDisc, false);
+    }
+
+    function renderFiltered() {
+      const m = $("fMonth").value;
+      const dec = $("fDecile").value;
+      const dur = $("fDuration").value;
+      const disc = $("fDiscount").value;
+
+      filtRows = aggRows.filter((r) => {
+        if (m !== "__ALL__" && String(r.month) !== m) return false;
+        if (dec !== "__ALL__" && String(r.decile) !== dec) return false;
+        if (dur !== "__ALL__" && String(r.duration) !== dur) return false;
+        if (disc !== "__ALL__" && String(r.discount) !== disc) return false;
+        return true;
+      });
+
+      drawOutput(filtRows);
+    }
+
+    [$("fMonth"), $("fDecile"), $("fDuration"), $("fDiscount")].forEach((el) => {
+      el.addEventListener("change", renderFiltered);
+    });
+
+    $("btnReset").addEventListener("click", () => {
+      $("fMonth").value = "__ALL__";
+      $("fDecile").value = "__ALL__";
+      $("fDuration").value = "__ALL__";
+      $("fDiscount").value = "__ALL__";
+      renderFiltered();
+    });
+
+    function runProcess() {
+      const d = tr();
+      if (!rowsAll.length) {
+        $("statusMsg").textContent = d.needFile;
+        return;
+      }
+
+      const kDesc = $("descSel").value;
+      const kDec = $("decileSel").value;
+      const kMon = $("monthSel").value;
+      const kCnt = $("countSel").value;
+      const kAmt = $("amountSel").value;
+
+      const map = new Map();
+      const total = rowsAll.length;
+      const chunk = 25000;
+      let idx = 0;
+
+      $("progTrack").style.display = "block";
+
+      function step() {
+        const end = Math.min(idx + chunk, total);
+        for (let i = idx; i < end; i++) {
+          const r = rowsAll[i];
+          const month = kMon ? String(r[kMon]).trim() || d.gen : d.gen;
+          const cnt = Number(normDigits(r[kCnt]).replace(/,/g, "")) || 0;
+          const amt = Number(normDigits(r[kAmt]).replace(/,/g, "")) || 0;
+          const attr = parseAttrs(r[kDesc] ?? "", kDec ? r[kDec] : "");
+          const key = `${month}||${attr.decile}||${attr.duration}||${attr.discount}`;
+
+          if (!map.has(key)) {
+            map.set(key, {
+              month,
+              decile: attr.decile,
+              duration: attr.duration,
+              discount: attr.discount,
+              count: 0,
+              amount: 0
+            });
+          }
+          const item = map.get(key);
+          item.count += cnt;
+          item.amount += amt;
+        }
+        idx = end;
+        const pct = Math.round((idx / total) * 100);
+        $("progFill").style.width = `${pct}%`;
+        $("statusMsg").textContent = d.proc(idx, total, pct);
+
+        if (idx < total) {
+          requestAnimationFrame(step);
+        } else {
+          aggRows = Array.from(map.values()).sort((a, b) => {
+            const ma = Number(normDigits(a.month));
+            const mb = Number(normDigits(b.month));
+            if (!Number.isNaN(ma) && !Number.isNaN(mb) && ma !== mb) return ma - mb;
+            return b.amount - a.amount;
+          });
+          syncFilters();
+          $("filterPanel").style.display = "block";
+          renderFiltered();
+          $("statusMsg").textContent = d.done(total, aggRows.length);
+        }
+      }
+
+      requestAnimationFrame(step);
+    }
+
+    function drawOutput(list) {
+      const d = tr();
+      $("resultPanel").style.display = "block";
+      const sumCnt = list.reduce((a, b) => a + b.count, 0);
+      const sumAmt = list.reduce((a, b) => a + b.amount, 0);
+
+      $("statsGrid").innerHTML = `
+        <div class="stat-card"><span class="stat-label">${d.kRows}</span><strong class="stat-value">${rowsAll.length.toLocaleString()}</strong></div>
+        <div class="stat-card"><span class="stat-label">${d.kGroups}</span><strong class="stat-value">${list.length.toLocaleString()}</strong></div>
+        <div class="stat-card"><span class="stat-label">${d.kCount}</span><strong class="stat-value">${sumCnt.toLocaleString()}</strong></div>
+        <div class="stat-card"><span class="stat-label">${d.kAmount}</span><strong class="stat-value">${sumAmt.toLocaleString()}</strong></div>
+      `;
+
+      let tHtml = `
+        <thead>
+          <tr>
+            <th>${d.hIdx}</th>
+            <th>${d.hMonth}</th>
+            <th>${d.hDecile}</th>
+            <th>${d.hDur}</th>
+            <th>${d.hDisc}</th>
+            <th>${d.hCount}</th>
+            <th>${d.hAmount}</th>
+            <th>${d.hShare}</th>
+          </tr>
+        </thead>
+        <tbody>
+      `;
+      list.forEach((r, i) => {
+        const pct = sumAmt ? ((r.amount / sumAmt) * 100).toFixed(1) + "%" : "0.0%";
+        tHtml += `
+          <tr>
+            <td>${i + 1}</td>
+            <td>${r.month}</td>
+            <td>${r.decile}</td>
+            <td>${r.duration}</td>
+            <td>${r.discount}</td>
+            <td>${r.count.toLocaleString()}</td>
+            <td>${r.amount.toLocaleString()}</td>
+            <td>${pct}</td>
+          </tr>
+        `;
+      });
+      tHtml += `
+        <tr class="total-row">
+          <td colspan="5">${d.total}</td>
+          <td>${sumCnt.toLocaleString()}</td>
+          <td>${sumAmt.toLocaleString()}</td>
+          <td>100.0%</td>
+        </tr>
+      </tbody>`;
+      $("dataTable").innerHTML = tHtml;
+
+      if (typeof Chart === "undefined") return;
+
+      const top = list.slice(0, 10);
+      const labels = top.map((x) => `${d.mPref} ${x.month} | ${x.decile} | ${x.duration} | ${x.discount}`);
+      const fontNow = getComputedStyle(document.body).fontFamily;
+
+      if (chartA) chartA.destroy();
+      if (chartC) chartC.destroy();
+
+      const opts = {
+        responsive: true,
+        plugins: {
+          legend: { labels: { font: { family: fontNow, size: 12.5 } } }
+        },
+        scales: {
+          x: { ticks: { font: { family: fontNow, size: 11 } } },
+          y: { ticks: { font: { family: fontNow, size: 11 } } }
+        }
+      };
+
+      chartA = new Chart($("chartAmt"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: d.cAmtLbl,
+            data: top.map((x) => x.amount),
+            backgroundColor: "#143252",
+            borderRadius: 6
+          }]
+        },
+        options: opts
+      });
+
+      chartC = new Chart($("chartCnt"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: d.cCntLbl,
+            data: top.map((x) => x.count),
+            backgroundColor: "#0f766e",
+            borderRadius: 6
+          }]
+        },
+        options: opts
+      });
+    }
+
+    $("btnRun").addEventListener("click", runProcess);
+
+    $("btnExport").addEventListener("click", () => {
+      const d = tr();
+      if (typeof XLSX === "undefined") {
+        $("statusMsg").textContent = d.libFail;
+        return;
+      }
+      if (!aggRows.length) {
+        $("statusMsg").textContent = d.needData;
+        return;
+      }
+
+      const wb = XLSX.utils.book_new();
+      const sumCnt = aggRows.reduce((a, b) => a + b.count, 0);
+      const sumAmt = aggRows.reduce((a, b) => a + b.amount, 0);
+
+      const summary = aggRows.map((r, i) => ({
+        "ردیف": i + 1,
+        "ماه": r.month,
+        "دهک": r.decile,
+        "مدت": r.duration,
+        "تخفیف": r.discount,
+        "جمع تعداد": r.count,
+        "جمع مبلغ": r.amount
+      }));
+      summary.push({
+        "ردیف": "جمع کل",
+        "ماه": "",
+        "دهک": "",
+        "مدت": "",
+        "تخفیف": "",
+        "جمع تعداد": sumCnt,
+        "جمع مبلغ": sumAmt
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summary), "خلاصه تجمیعی");
+
+      const months = Array.from(new Set(aggRows.map((x) => x.month)));
+      months.forEach((m) => {
+        const sub = aggRows.filter((x) => x.month === m);
+        const mCnt = sub.reduce((a, b) => a + b.count, 0);
+        const mAmt = sub.reduce((a, b) => a + b.amount, 0);
+        const mRows = sub.map((r, i) => ({
+          "ردیف": i + 1,
+          "ماه": r.month,
+          "دهک": r.decile,
+          "مدت": r.duration,
+          "تخفیف": r.discount,
+          "جمع تعداد": r.count,
+          "جمع مبلغ": r.amount
+        }));
+        mRows.push({
+          "ردیف": "جمع ماه",
+          "ماه": m,
+          "دهک": "",
+          "مدت": "",
+          "تخفیف": "",
+          "جمع تعداد": mCnt,
+          "جمع مبلغ": mAmt
+        });
+        const sheetName = String(`ماه ${m}`).replace(/[\\/?*[\]:]/g, "-").slice(0, 31);
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(mRows), sheetName);
+      });
+
+      const notes = [
+        ["توضیحات"],
+        ["تمام ردیف‌های فایل بر اساس ماه، دهک، مدت و درصد تخفیف تجمیع شده‌اند."],
+        ["علاوه بر شیت خلاصه تجمیعی، برای هر ماه یک شیت جداگانه ایجاد شده است."]
+      ];
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(notes), "توضیحات");
+
+      XLSX.writeFile(wb, "khoroji-tjamii-mahane.xlsx");
+    });
+  </script>
+</body>
+</html>
