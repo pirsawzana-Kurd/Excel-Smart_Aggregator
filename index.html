@@ -398,6 +398,41 @@
       .charts-row { grid-template-columns: 1fr; }
     }
   </style>
+
+  <!-- ===== زیادکراو: جوانکاری ===== -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700;800&family=Noto+Naskh+Arabic:wght@400;700&family=Noto+Kufi+Arabic:wght@400;700&family=Noto+Sans+Arabic:wght@400;700&display=swap">
+  <style id="xStyle">
+    body, body.lang-fa { --active-font: var(--x-font, "Vazirmatn", Tahoma, sans-serif); --base-size: var(--x-size, 15px); }
+    .brand-title { font-weight: 800; }
+    .x-tools { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+    .x-tools select, .x-tools button, .x-input {
+      font-family: var(--active-font); font-size: 13.5px; padding: 8px 12px;
+      border-radius: 9px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-main); }
+    .x-tools button { cursor:pointer; font-weight:700; }
+    .panel { transition: box-shadow .2s; }
+    .panel:hover { box-shadow: var(--shadow-md); }
+    .stat-card { border-inline-start: 5px solid var(--accent); }
+    .stat-value { font-size: 22px; }
+    .table-box { max-height: 520px; overflow: auto; }
+    .table-box th { position: sticky; top: 0; z-index: 1; cursor: pointer; }
+    td { font-variant-numeric: tabular-nums; }
+    .x-input { width: 100%; max-width: 340px; margin-bottom: 10px; }
+    .x-png { margin-top: 10px; font-family: var(--active-font); border:1px solid var(--border); border-radius:8px; padding:5px 12px; cursor:pointer; background:var(--bg-soft); color:var(--text-main); }
+    body.x-dark { --bg-page:#0e1621; --bg-card:#172231; --bg-soft:#1d2a3c; --bg-total:#243750; --text-main:#e6edf5; --text-muted:#a6b4c8; --border:#31445c; background:var(--bg-page); }
+    body.x-dark .panel-header, body.x-dark .stat-value, body.x-dark .field label, body.x-dark .chart-heading, body.x-dark tbody tr.total-row td { color:#8fd3ff; }
+    body.x-dark .chart-card { background:#f4f7fa; }
+    body.x-dark .chart-card .chart-heading { color:#143252; }
+    body.x-dark .field select { background:var(--bg-soft); color:var(--text-main); }
+    body.x-dark tbody tr:nth-child(even) td { background:#1b2839; }
+    body.x-dark tbody tr:hover td { background:#263a54; }
+    body.x-dark tbody tr.total-row td { background:var(--bg-total); }
+    body.x-dark th { border-color:#31445c; } body.x-dark td { border-color:#31445c; }
+    @media print {
+      .topbar-inner .lang-group, .x-tools, .btn-row, .file-box, .x-png, .x-input, #filterPanel { display:none !important; }
+      .table-box { max-height:none; overflow:visible; }
+      * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    }
+  </style>
 </head>
 <body>
   <header class="topbar">
@@ -439,11 +474,11 @@
           <select id="monthSel"></select>
         </div>
         <div class="field">
-          <label for="countSel" id="lblCount">ستوونی ژمارە / تعداد</label>
+          <label for="countSel" id="lblCount">ستوونی ژمارە</label>
           <select id="countSel"></select>
         </div>
         <div class="field">
-          <label for="amountSel" id="lblAmount">ستوونی بڕی پارە / مبلغ</label>
+          <label for="amountSel" id="lblAmount">ستوونی کۆی وەرگیراو</label>
           <select id="amountSel"></select>
         </div>
       </div>
@@ -491,11 +526,11 @@
       </div>
       <div class="charts-row">
         <div class="chart-card">
-          <h3 class="chart-heading" id="tChartAmt">نموداری کۆی مبلغ بەپێی گرووپ</h3>
+          <h3 class="chart-heading" id="tChartAmt">نموداری کۆی وەرگیراو بەپێی گرووپ</h3>
           <canvas id="chartAmt"></canvas>
         </div>
         <div class="chart-card">
-          <h3 class="chart-heading" id="tChartCnt">نموداری کۆی تعداد بەپێی گرووپ</h3>
+          <h3 class="chart-heading" id="tChartCnt">نموداری کۆی ژمارە بەپێی گرووپ</h3>
           <canvas id="chartCnt"></canvas>
         </div>
       </div>
@@ -510,14 +545,15 @@
     const TEXTS = {
       ckb: {
         title: "سامانەی گشتیی پۆخته کردن  و شیکاریی داتای گەورەی ئێکسڵ",
+        sheetSum: "پوختە",
         sub: "بێ سنوور لە سەتر و ستوون — پۆلێنکردن بەپێی مانگ، دهک، ماوە و داشکان لەگەڵ شیتی مانگانە و چارت",
         sec1: "١. هەڵبژاردنی فایل و دیاریکردنی ستوونەکان",
         sheet: "شیت (Sheet)",
         desc: "ستوونی دەق / تعرفه / کاڵا",
         decile: "ستوونی دهک / پۆل (ئەگەر هەبێت)",
         month: "ستوونی مانگ (ئەگەر هەبێت)",
-        count: "ستوونی ژمارە / تعداد",
-        amount: "ستوونی بڕی پارە / مبلغ",
+        count: "ستوونی ژمارە",
+        amount: "ستوونی کۆی وەرگیراو",
         run: "شیکاری و کۆکردنەوەی هەموو ڕیزەکان",
         export: "داگرتنی ئێکسڵ بە شیتی هەر مانگێک (.xlsx)",
         sec2: "٢. جیاکردنەوە و فلتەرکردنی ئەنجامەکان بەپێی تایبەتمەندی",
@@ -540,21 +576,21 @@
         loaded: (s, r, c) => `شیتی «${s}» بار کرا: ${r.toLocaleString()} ڕیز و ${c} ستوون.`,
         kRows: "کۆی ڕیزەکانی فایل",
         kGroups: "ژمارەی گرووپەکان",
-        kCount: "کۆی تعداد",
-        kAmount: "کۆی مبلغ",
+        kCount: "کۆی ژمارە",
+        kAmount: "کۆی وەرگیراو",
         hIdx: "#",
         hMonth: "مانگ / بەش",
         hDecile: "دهک / پۆل",
         hDur: "ماوە",
         hDisc: "تخفیف / داشکان",
-        hCount: "کۆی تعداد",
-        hAmount: "کۆی مبلغ",
-        hShare: "ڕێژەی مبلغ",
+        hCount: "کۆی ژمارە",
+        hAmount: "کۆی وەرگیراو",
+        hShare: "ڕێژەی وەرگیراو",
         total: "کۆی گشتی",
-        cAmtTitle: "نموداری کۆی مبلغ بەپێی گرووپ",
-        cCntTitle: "نموداری کۆی تعداد بەپێی گرووپ",
-        cAmtLbl: "کۆی مبلغ",
-        cCntLbl: "کۆی تعداد",
+        cAmtTitle: "نموداری کۆی وەرگیراو بەپێی گرووپ",
+        cCntTitle: "نموداری کۆی ژمارە بەپێی گرووپ",
+        cAmtLbl: "کۆی وەرگیراو",
+        cCntLbl: "کۆی ژمارە",
         mPref: "مانگی",
         gen: "گشتی",
         othDec: "سایر / بێ دهک",
@@ -573,6 +609,7 @@
       },
       fa: {
         title: "سامانه جامع تجمیع و تحلیل داده‌های حجیم اکسل",
+        sheetSum: "خلاصه",
         sub: "نامحدود در تعداد سطر و ستون — دسته‌بندی بر اساس ماه، دهک، مدت و تخفیف همراه با شیت ماهانه و نمودار",
         sec1: "۱. انتخاب فایل و تعیین ستون‌ها",
         sheet: "شیت (Sheet)",
@@ -702,7 +739,9 @@
       if (s.includes("خوداظهاریسرانهکامل")) {
         decile = d.cap10;
       } else {
-        const mDec = s.match(/(?:دهک|د)(\d+)/);
+        // دەقی مەودا (دهک1تا5): دهک لە ستوونی «دهک» وەربگرە
+        const isRange = /(?:دهک|د)\d+تا\d+/.test(s) && Number(normDigits(decVal)) > 0;
+        const mDec = isRange ? null : s.match(/(?:دهک|د)(\d+)/);
         if (mDec) {
           decile = `دهک ${mDec[1]}`;
         } else if (decVal !== "" && decVal !== null && decVal !== undefined) {
@@ -746,7 +785,7 @@
       });
 
       const pick = (keys) => headers.find((h) => keys.some((k) => String(h).includes(k))) || "";
-      $("descSel").value = pick(["تعرفه", "شرح", "کاڵا", "کالا", "نام", "عنوان"]) || headers[0] || "";
+      $("descSel").value = headers.find((h) => String(h).trim() === "تعرفه") || pick(["تعرفه", "شرح", "کاڵا", "کالا", "نام", "عنوان"]) || headers[0] || "";
       $("decileSel").value = pick(["دهک", "گروه", "پۆل"]);
       $("monthSel").value = pick(["ماه", "مانگ"]);
       $("countSel").value = pick(["تعداد", "ژمارە", "عدد"]) || headers[0] || "";
@@ -770,6 +809,14 @@
       reader.readAsArrayBuffer(file);
     }
 
+    function isTotalRow(r) {
+      const cells = Object.values(r).map((v) => String(v).trim());
+      const labelled = cells.some((v) => /^(جمع|جمع کل|جمع ماه|مجموع|کل|کۆ|کۆی گشتی|total|grand total)\s*:?$/i.test(v));
+      const noText = cells.every((v) => v === "" || !Number.isNaN(Number(normDigits(v).replace(/[,٬]/g, ""))));
+      const mostlyEmpty = cells.filter((v) => v === "").length >= cells.length / 2;
+      return labelled || (noText && mostlyEmpty);
+    }
+
     function loadSheet(name) {
       if (typeof XLSX === "undefined") {
         $("statusMsg").textContent = tr().libFail;
@@ -777,9 +824,14 @@
       }
       const ws = wbRaw.Sheets[name];
       rowsAll = XLSX.utils.sheet_to_json(ws, { defval: "" });
+      // ڕیزی «کۆی گشتی»ی ناو فایلەکە داتا نییە؛ نەژمێردرێت
+      const before = rowsAll.length;
+      rowsAll = rowsAll.filter((r) => !isTotalRow(r));
+      const skipped = before - rowsAll.length;
       colsAll = rowsAll.length ? Object.keys(rowsAll[0]) : [];
       fillColSelects(colsAll);
-      $("statusMsg").textContent = tr().loaded(name, rowsAll.length, colsAll.length);
+      $("statusMsg").textContent = tr().loaded(name, rowsAll.length, colsAll.length) +
+        (skipped ? " " + (langNow === "fa" ? `${skipped} ردیف «جمع» شمرده نشد.` : `${skipped} ڕیزی «کۆی گشتی» نەژمێردرا.`) : "");
     }
 
     $("excelFile").addEventListener("change", (e) => {
@@ -1108,6 +1160,391 @@
 
       XLSX.writeFile(wb, "khoroji-tjamii-mahane.xlsx");
     });
+  </script>
+
+  <!-- ===== زیادکراو: فۆنت، چارت، خشتەی کاڵا، ئێکسڵی ڕازاوە ===== -->
+  <script>
+  (function () {
+    const X = {
+      ckb: { font:"فۆنت", size:"قەبارە", dark:"ڕووناک / تاریک", print:"چاپ / PDF", excel:"داگرتنی ئێکسڵ (.xlsx)", charts:"چارتەکان", data:"داتای چارت", decile:"کۆی وەرگیراو بەپێی دهک", monthCnt:"ژمارە بەپێی مانگ", search:"گەڕان لە خشتە...",
+             png:"داگرتنی وێنە", share:"بەشی هەر داشکانێک لە وەرگیراو", dur:"وەرگیراو بەپێی ماوە", month:"وەرگیراو بەپێی مانگ",
+             pivot:"کاڵا × داشکان (هەر کاڵایەک چەندی بە چەند داشکان فرۆشراوە)", item:"ستوونی ناوی کاڵا", disc:"ستوونی داشکان", auto:"— لە دەقەکەوە —",
+             make:"دروستکردنی خشتە", name:"کاڵا", cnt:"ژمارە", amt:"وەرگیراو", total:"کۆی گشتی", wait:"ئامادەکردنی ئێکسڵ...", ok:"ئێکسڵەکە دابەزی.",
+             fail:"کتێبخانەی ExcelJS بار نەکرا؛ ئینتەرنێت بپشکنە یان libs/exceljs.min.js دابنێ.", need:"سەرەتا شیکاری بکە.", shown:"تەنیا ٣٠٠ ڕیزی یەکەم پیشان دراوە؛ لە ئێکسڵدا هەمووی هەیە." },
+      fa:  { font:"فونت", size:"اندازه", dark:"روشن / تاریک", print:"چاپ / PDF", excel:"دانلود اکسل (.xlsx)", charts:"نمودارها", data:"داده نمودار", decile:"مبلغ به تفکیک دهک", monthCnt:"تعداد به تفکیک ماه", search:"جستجو در جدول...",
+             png:"دانلود تصویر", share:"سهم هر تخفیف از مبلغ", dur:"مبلغ به تفکیک مدت", month:"مبلغ به تفکیک ماه",
+             pivot:"کالا × تخفیف (از هر کالا چه تعداد با چه تخفیفی فروخته شده)", item:"ستون نام کالا", disc:"ستون تخفیف", auto:"— از متن شرح —",
+             make:"ساخت جدول", name:"کالا", cnt:"تعداد", amt:"مبلغ", total:"جمع کل", wait:"در حال ساخت اکسل...", ok:"فایل اکسل دانلود شد.",
+             fail:"کتابخانه ExcelJS بارگذاری نشد؛ اینترنت را بررسی کنید یا libs/exceljs.min.js را قرار دهید.", need:"ابتدا تحلیل را انجام دهید.", shown:"فقط ۳۰۰ ردیف اول نمایش داده شده؛ در اکسل همه موجود است." }
+    };
+    const t = () => X[langNow];
+    const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+    const num = (v) => Number(normDigits(v).replace(/,/g, "")) || 0;
+    const PALETTE = ["#143252","#0f766e","#d97706","#b91c1c","#6d28d9","#0369a1","#65a30d","#be185d","#475569","#a16207"];
+    const store = { get:(k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                    set:(k,v) => { try { localStorage.setItem(k,v); } catch (e) {} } };
+    const make = (html) => { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; };
+    let pivot = null;
+    const extra = {};
+
+    /* --- toolbar --- */
+    const bar = make(`<section class="panel x-tools">
+      <label><span id="xLFont"></span> <select id="xFont">
+        <option value='"Vazirmatn", Tahoma, sans-serif'>وەزیرمتن — Vazirmatn</option>
+        <option value='"Noto Naskh Arabic", Tahoma, serif'>نەسخ — Noto Naskh</option>
+        <option value='"Noto Kufi Arabic", Tahoma, sans-serif'>کووفی — Noto Kufi</option>
+        <option value='"Noto Sans Arabic", Tahoma, sans-serif'>Noto Sans Arabic</option>
+        <option value='"B Nazanin", Nazanin, Tahoma, serif'>نازنین (ئەگەر دامەزرابێت)</option>
+      </select></label>
+      <label><span id="xLSize"></span> <select id="xSize">
+        <option value="13.5px">A−</option><option value="15px">A</option><option value="17px">A+</option><option value="19px">A++</option>
+      </select></label>
+      <button type="button" id="xDark"></button><button type="button" id="xPrint"></button></section>`);
+    document.querySelector(".wrapper").prepend(bar);
+
+    const redraw = () => { if (aggRows.length) renderFiltered(); };
+    function setVar(id, key, prop) {
+      const el = $(id), saved = store.get(key);
+      el.value = saved || (id === "xSize" ? "15px" : el.options[0].value);
+      const apply = () => document.body.style.setProperty(prop, el.value);
+      apply();
+      el.addEventListener("change", () => { apply(); store.set(key, el.value); document.fonts.ready.then(redraw); });
+    }
+    setVar("xFont", "xFont", "--x-font");
+    setVar("xSize", "xSize", "--x-size");
+    if (store.get("xDark") === "1") document.body.classList.add("x-dark");
+    $("xDark").onclick = () => store.set("xDark", document.body.classList.toggle("x-dark") ? "1" : "0");
+    $("xPrint").onclick = () => window.print();
+
+    /* --- table search + sort (view only) --- */
+    const search = make(`<input type="search" class="x-input" id="xSearch">`);
+    const box = $("dataTable").parentNode;
+    box.before(search);
+    function applySearch() {
+      const q = normDigits(search.value).trim();
+      $("dataTable").querySelectorAll("tbody tr:not(.total-row)").forEach((row) => {
+        row.style.display = normDigits(row.textContent).includes(q) ? "" : "none";
+      });
+    }
+    search.addEventListener("input", applySearch);
+    let sortDir = 1;
+    $("dataTable").addEventListener("click", (e) => {
+      const th = e.target.closest("th"); if (!th) return;
+      const i = th.cellIndex, body = $("dataTable").tBodies[0];
+      const val = (r) => normDigits(r.cells[i].textContent).replace(/[,%]/g, "");
+      sortDir = -sortDir;
+      Array.from(body.querySelectorAll("tr:not(.total-row)"))
+        .sort((a, b) => sortDir * val(a).localeCompare(val(b), "fa", { numeric: true }))
+        .forEach((r) => body.insertBefore(r, body.querySelector(".total-row")));
+    });
+
+    /* --- extra charts --- */
+    const row = make(`<div class="charts-row">
+      <div class="chart-card"><h3 class="chart-heading" id="xTShare"></h3><canvas id="xShare"></canvas></div>
+      <div class="chart-card"><h3 class="chart-heading" id="xTDur"></h3><canvas id="xDur"></canvas></div>
+      <div class="chart-card"><h3 class="chart-heading" id="xTMonth"></h3><canvas id="xMonth"></canvas></div></div>`);
+    const chartPanel = make(`<section class="panel" id="xChartPanel" style="display:none"><div class="panel-header" id="xTCharts"></div></section>`);
+    document.querySelector(".wrapper").appendChild(chartPanel);
+    chartPanel.append($("resultPanel").querySelector(".charts-row"), row);
+    function group(list, key) {
+      const m = new Map();
+      list.forEach((r) => m.set(r[key], (m.get(r[key]) || 0) + r.amount));
+      return m;
+    }
+    function drawExtra(list) {
+      if (typeof Chart === "undefined") return;
+      const font = getComputedStyle(document.body).fontFamily;
+      Chart.defaults.font.family = font;
+      [["xShare","discount","doughnut"], ["xDur","duration","bar"], ["xMonth","month","line"]].forEach(([id, key, type]) => {
+        const g = group(list, key);
+        if (extra[id]) extra[id].destroy();
+        extra[id] = new Chart($(id), {
+          type,
+          data: { labels: Array.from(g.keys()), datasets: [{ label: tr().cAmtLbl, data: Array.from(g.values()),
+            backgroundColor: type === "line" ? "rgba(15,118,110,.15)" : PALETTE, borderColor: type === "line" ? "#0f766e" : "#fff",
+            fill: type === "line", tension: 0.3 }] },
+          options: { responsive: true, animation: false, plugins: { legend: { display: type === "doughnut", position: "bottom" } } }
+        });
+      });
+    }
+    document.querySelectorAll(".chart-card").forEach((card) => {
+      const b = make(`<button type="button" class="x-png"></button>`);
+      b.onclick = () => {
+        const c = card.querySelector("canvas"), a = document.createElement("a");
+        a.download = c.id + ".png"; a.href = whitePng(c).data; a.click();
+      };
+      card.appendChild(b);
+    });
+    function whitePng(c) {
+      const o = document.createElement("canvas"); o.width = c.width; o.height = c.height;
+      const g = o.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, o.width, o.height); g.drawImage(c, 0, 0);
+      return { data: o.toDataURL("image/png"), ratio: c.height / c.width };
+    }
+
+    /* wrap the original drawing function without changing it */
+    const baseDraw = drawOutput;
+    drawOutput = function (list) { chartPanel.style.display = "block"; baseDraw(list); drawExtra(list); applySearch(); };
+
+    /* --- item x discount table --- */
+    const pv = make(`<section class="panel" id="xPivotPanel" style="display:none">
+      <div class="panel-header" id="xTPivot"></div>
+      <div class="fields-grid">
+        <div class="field"><label for="xItem" id="xLItem"></label><select id="xItem"></select></div>
+        <div class="field"><label for="xDisc" id="xLDisc"></label><select id="xDisc"></select></div>
+      </div>
+      <div class="btn-row"><button type="button" class="btn btn-primary" id="xMake"></button></div>
+      <div class="status-msg" id="xNote"></div>
+      <div class="table-box" style="display:none"><table id="xTable"></table></div></section>`);
+    chartPanel.before(pv);
+
+    function fillPivotSelects() {
+      pivot = null;
+      $("xTable").parentNode.style.display = "none"; $("xNote").textContent = "";
+      const opts = colsAll.map((h) => `<option value="${esc(h)}">${esc(h)}</option>`).join("");
+      $("xItem").innerHTML = opts;
+      $("xDisc").innerHTML = `<option value="">${t().auto}</option>` + opts;
+      $("xItem").value = $("descSel").value;
+      $("xDisc").value = colsAll.find((h) => /تخفیف|داشکان/.test(h)) || "";
+      pv.style.display = colsAll.length ? "block" : "none";
+    }
+    const baseFill = fillColSelects;
+    fillColSelects = function (headers) { baseFill(headers); fillPivotSelects(); };
+
+    function discLabel(r, kDisc) {
+      if (!kDisc) return parseAttrs(r[$("descSel").value] ?? "", "").discount;
+      const raw = String(r[kDisc]).trim();
+      if (!raw) return tr().noDisc;
+      let n = Number(normDigits(raw).replace(/[%٪\s]/g, "").replace("درصد", ""));
+      if (Number.isNaN(n)) return raw;
+      if (n > 0 && n < 1) n = Math.round(n * 1000) / 10; /* Excel percent cells */
+      return n === 0 ? tr().noDisc : `${n}${tr().discSuf}`;
+    }
+    function buildPivot() {
+      const kItem = $("xItem").value, kDisc = $("xDisc").value, kCnt = $("countSel").value, kAmt = $("amountSel").value;
+      const items = new Map(), discs = new Set();
+      rowsAll.forEach((r) => {
+        const name = String(r[kItem]).trim() || "—", d = discLabel(r, kDisc);
+        discs.add(d);
+        if (!items.has(name)) items.set(name, { name, cnt: 0, amt: 0, by: new Map() });
+        const it = items.get(name), c = num(r[kCnt]), a = num(r[kAmt]);
+        it.cnt += c; it.amt += a; it.by.set(d, (it.by.get(d) || 0) + c);
+      });
+      pivot = { discs: Array.from(discs).sort((a, b) => String(a).localeCompare(String(b), "fa", { numeric: true })),
+                rows: Array.from(items.values()).sort((a, b) => b.amt - a.amt) };
+      showPivot();
+    }
+    function pivotMatrix() {
+      const head = [t().name, ...pivot.discs.map((d) => `${t().cnt} — ${d}`), `${t().total} (${t().cnt})`, `${t().total} (${t().amt})`];
+      const body = pivot.rows.map((r) => [r.name, ...pivot.discs.map((d) => r.by.get(d) || 0), r.cnt, r.amt]);
+      const foot = head.map((_, i) => i === 0 ? t().total : body.reduce((a, b) => a + b[i], 0));
+      return { head, body, foot };
+    }
+    function showPivot() {
+      const m = pivotMatrix();
+      const tag = (arr, el) => arr.map((v) => `<${el}>${esc(typeof v === "number" ? v.toLocaleString() : v)}</${el}>`).join("");
+      $("xTable").innerHTML = `<thead><tr>${tag(m.head, "th")}</tr></thead><tbody>` +
+        m.body.slice(0, 300).map((r) => `<tr>${tag(r, "td")}</tr>`).join("") +
+        `<tr class="total-row">${tag(m.foot, "td")}</tr></tbody>`;
+      $("xTable").parentNode.style.display = "block";
+      $("xNote").textContent = m.body.length > 300 ? t().shown : "";
+    }
+    $("xMake").onclick = () => { if (rowsAll.length) buildPivot(); };
+    ["countSel", "amountSel", "descSel", "xItem", "xDisc"].forEach((id) => $(id).addEventListener("change", () => {
+      pivot = null; $("xTable").parentNode.style.display = "none";
+    }));
+
+    /* --- styled Excel export with native charts (no extra library) --- */
+    const xe = (v) => String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    const colName = (i) => (i >= 26 ? colName(Math.floor(i / 26) - 1) : "") + String.fromCharCode(65 + (i % 26));
+    const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+    const NS_R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    const NS_M = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+    const NS_A = "http://schemas.openxmlformats.org/drawingml/2006/main";
+    const CT = "application/vnd.openxmlformats-officedocument.";
+
+    function stylesXml() {
+      const font = (color, bold) => `<font>${bold ? "<b/>" : ""}<sz val="11"/><color rgb="${color}"/><name val="Tahoma"/></font>`;
+      const fill = (c) => `<fill><patternFill patternType="solid"><fgColor rgb="${c}"/></patternFill></fill>`;
+      const xf = (num, f, fl) => `<xf numFmtId="${num}" fontId="${f}" fillId="${fl}" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>`;
+      const side = (n) => `<${n} style="thin"><color rgb="FFC6D3E1"/></${n}>`;
+      return `${HEAD}<styleSheet xmlns="${NS_M}">
+<fonts count="3">${font("FF182230")}${font("FFFFFFFF", true)}${font("FF143252", true)}</fonts>
+<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fill("FF143252")}${fill("FFF2F6FA")}${fill("FFDCE6F1")}</fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${side("left")}${side("right")}${side("top")}${side("bottom")}<diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${xf(0,1,2)}${xf(0,0,0)}${xf(3,0,0)}${xf(0,0,3)}${xf(3,0,3)}${xf(0,2,4)}${xf(3,2,4)}</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+    }
+
+    /* s = { name, head, body, foot?, sumFrom? } */
+    function sheetXml(s, hasDrawing) {
+      const cell = (v, r, c, style, formula) => {
+        const ref = colName(c) + r;
+        if (typeof v === "number") return `<c r="${ref}" s="${style + 1}">${formula ? `<f>${formula}</f>` : ""}<v>${v}</v></c>`;
+        return `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
+      };
+      const rows = [`<row r="1" ht="32" customHeight="1">${s.head.map((v, c) => `<c r="${colName(c)}1" s="1" t="inlineStr"><is><t>${xe(v)}</t></is></c>`).join("")}</row>`];
+      s.body.forEach((line, i) => rows.push(`<row r="${i + 2}" ht="22" customHeight="1">${line.map((v, c) => cell(v, i + 2, c, i % 2 ? 4 : 2)).join("")}</row>`));
+      const last = s.body.length + 1;
+      if (s.foot) rows.push(`<row r="${last + 1}" ht="24" customHeight="1">${s.foot.map((v, c) =>
+        cell(v, last + 1, c, 6, typeof v === "number" && s.body.length ? `SUM(${colName(c)}2:${colName(c)}${last})` : "")).join("")}</row>`);
+      const widths = s.head.map((h, c) => {
+        const longest = s.body.reduce((a, r) => Math.max(a, String(r[c]).length), String(s.foot ? s.foot[c] : "").length);
+        return Math.min(55, Math.max(12, longest + 6, String(h).length + 4));
+      });
+      return `${HEAD}<worksheet xmlns="${NS_M}" xmlns:r="${NS_R}"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+<sheetViews><sheetView workbookViewId="0" rightToLeft="1"${hasDrawing ? ' showGridLines="0"' : ""}>${s.head.length ? '<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>' : ""}</sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="15"/>
+${widths.length ? `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>` : ""}
+<sheetData>${s.head.length ? rows.join("") : ""}</sheetData>
+${s.filter ? `<autoFilter ref="A1:${colName(s.head.length - 1)}${last}"/>` : ""}
+<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>
+<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>
+${hasDrawing ? '<drawing r:id="rId1"/>' : ""}</worksheet>`;
+    }
+
+    /* c = { type: "col" | "bar" | "line" | "pie", title, sheet, col, cats, vals } */
+    function chartXml(c) {
+      const solid = (hex) => `<c:spPr><a:solidFill><a:srgbClr val="${hex}"/></a:solidFill></c:spPr>`;
+      const ref = (i) => `'${xe(c.sheet)}'!$${colName(i)}$2:$${colName(i)}$${c.cats.length + 1}`;
+      const pts = (arr) => `<c:ptCount val="${arr.length}"/>${arr.map((v, i) => `<c:pt idx="${i}"><c:v>${xe(v)}</c:v></c:pt>`).join("")}`;
+      const colors = c.type === "pie" ? c.cats.map((_, i) => `<c:dPt><c:idx val="${i}"/><c:bubble3D val="0"/>${solid(PALETTE[i % PALETTE.length].slice(1))}</c:dPt>`).join("") : "";
+      const look = c.type === "line" ? '<c:spPr><a:ln w="34925"><a:solidFill><a:srgbClr val="B91C1C"/></a:solidFill></a:ln></c:spPr><c:marker><c:symbol val="circle"/><c:size val="8"/></c:marker>'
+        : c.type === "pie" ? "" : solid(c.type === "col" ? "143252" : "0F766E") + '<c:invertIfNegative val="0"/>';
+      const labels = (pct) => `<c:dLbls>${pct ? "" : '<c:numFmt formatCode="#,##0" sourceLinked="0"/>'}<c:showLegendKey val="0"/><c:showVal val="${pct || c.type === "col" || c.type === "bar" ? 0 : 1}"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="${pct ? 1 : 0}"/><c:showBubbleSize val="0"/></c:dLbls>`;
+      const ser = `<c:ser><c:idx val="0"/><c:order val="0"/>${look}${colors}${labels(c.type === "pie")}
+<c:cat><c:strRef><c:f>${ref(c.col)}</c:f><c:strCache>${pts(c.cats)}</c:strCache></c:strRef></c:cat>
+<c:val><c:numRef><c:f>${ref(c.col + 1)}</c:f><c:numCache><c:formatCode>General</c:formatCode>${pts(c.vals)}</c:numCache></c:numRef></c:val>${c.type === "line" ? '<c:smooth val="0"/>' : ""}</c:ser>`;
+      const ax = '<c:axId val="1"/><c:axId val="2"/>';
+      const plot = c.type === "pie" ? `<c:doughnutChart><c:varyColors val="1"/>${ser}<c:firstSliceAng val="0"/><c:holeSize val="52"/></c:doughnutChart>`
+        : c.type === "line" ? `<c:lineChart><c:grouping val="standard"/><c:varyColors val="0"/>${ser}<c:marker val="1"/>${ax}</c:lineChart>`
+        : `<c:barChart><c:barDir val="${c.type}"/><c:grouping val="clustered"/><c:varyColors val="0"/>${ser}<c:gapWidth val="60"/>${ax}</c:barChart>`;
+      const axis = (tag, id, cross, pos, extra) => `<c:${tag}><c:axId val="${id}"/><c:scaling><c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="${pos}"/>${extra}<c:crossAx val="${cross}"/></c:${tag}>`;
+      const axes = c.type === "pie" ? "" : axis("catAx", 1, 2, c.type === "bar" ? "l" : "b", "") +
+        axis("valAx", 2, 1, c.type === "bar" ? "b" : "l", '<c:majorGridlines/><c:numFmt formatCode="#,##0" sourceLinked="0"/>');
+      return `${HEAD}<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" xmlns:a="${NS_A}" xmlns:r="${NS_R}"><c:roundedCorners val="0"/><c:chart>
+<c:title><c:tx><c:rich><a:bodyPr/><a:p><a:pPr><a:defRPr sz="1300" b="1"/></a:pPr><a:r><a:rPr lang="ar-SA" sz="1300" b="1"/><a:t>${xe(c.title)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>
+<c:autoTitleDeleted val="0"/><c:plotArea><c:layout/>${plot}${axes}</c:plotArea>${c.type === "pie" ? '<c:legend><c:legendPos val="b"/><c:overlay val="0"/></c:legend>' : ""}<c:plotVisOnly val="1"/></c:chart></c:chartSpace>`;
+    }
+
+    /* minimal zip writer (stored, UTF-8) */
+    function zip(files) {
+      const table = new Uint32Array(256).map((_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
+      const enc = new TextEncoder(), parts = [], dir = [];
+      let offset = 0, dirSize = 0;
+      const header = (len, fields) => {
+        const b = new DataView(new ArrayBuffer(len));
+        fields.forEach(([at, size, v]) => (size === 4 ? b.setUint32(at, v, true) : b.setUint16(at, v, true)));
+        return new Uint8Array(b.buffer);
+      };
+      files.forEach(([path, text]) => {
+        const name = enc.encode(path), data = enc.encode(text);
+        let crc = 0xffffffff;
+        for (let i = 0; i < data.length; i++) crc = table[(crc ^ data[i]) & 255] ^ (crc >>> 8);
+        crc = (crc ^ 0xffffffff) >>> 0;
+        const common = (b) => [[b, 2, 20], [b + 2, 2, 0x800], [b + 8, 2, 33], [b + 10, 4, crc], [b + 14, 4, data.length], [b + 18, 4, data.length], [b + 22, 2, name.length]];
+        parts.push(header(30, [[0, 4, 0x04034b50], ...common(4)]), name, data);
+        dir.push(header(46, [[0, 4, 0x02014b50], [4, 2, 20], ...common(6), [42, 4, offset]]), name);
+        offset += 30 + name.length + data.length;
+        dirSize += 46 + name.length;
+      });
+      const end = header(22, [[0, 4, 0x06054b50], [8, 2, files.length], [10, 2, files.length], [12, 4, dirSize], [16, 4, offset]]);
+      return new Blob([...parts, ...dir, end], { type: CT + "spreadsheetml.sheet" });
+    }
+
+    function buildWorkbook() {
+      const d = tr(), sheets = [];
+      const head = [d.hIdx, d.hMonth, d.hDecile, d.hDur, d.hDisc, d.hCount, d.hAmount];
+      const add = (s) => {
+        let safe = String(s.name).replace(/[\\\/?*\[\]:']/g, "-").slice(0, 31), n = 2;
+        while (sheets.some((w) => w.name.toLowerCase() === safe.toLowerCase())) safe = safe.slice(0, 26) + ` (${n++})`;
+        s.name = safe; sheets.push(s); return s;
+      };
+      const table = (name, list) => add({ name, head, filter: true,
+        body: list.map((r, i) => [i + 1, String(r.month), r.decile, r.duration, r.discount, r.count, r.amount]),
+        foot: [d.total, "", "", "", "", list.reduce((a, b) => a + b.count, 0), list.reduce((a, b) => a + b.amount, 0)] });
+      table(d.sheetSum, aggRows);
+      const charts = add({ name: t().charts, head: [], body: [], drawing: true });
+      buildPivot();
+      const m = pivotMatrix();
+      add({ name: `${t().name} × ${langNow === "fa" ? "تخفیف" : "داشکان"}`, head: m.head, body: m.body, foot: m.foot, filter: true });
+      Array.from(new Set(aggRows.map((x) => x.month))).forEach((mo) => table(`${d.mPref} ${mo}`, aggRows.filter((x) => x.month === mo)));
+
+      /* chart data: four small tables side by side */
+      const sums = (key, field) => {
+        const g = new Map();
+        aggRows.forEach((r) => g.set(String(r[key]), (g.get(String(r[key])) || 0) + r[field]));
+        return Array.from(g).sort((a, b) => a[0].localeCompare(b[0], "fa", { numeric: true }));
+      };
+      const specs = [
+        { type: "col", key: "month", field: "amount", label: d.hMonth, title: t().month },
+        { type: "pie", key: "discount", field: "amount", label: d.hDisc, title: t().share },
+        { type: "bar", key: "decile", field: "amount", label: d.hDecile, title: t().decile },
+        { type: "line", key: "month", field: "count", label: d.hMonth, title: t().monthCnt }
+      ];
+      const groups = specs.map((s) => sums(s.key, s.field));
+      const dataHead = specs.flatMap((s) => [s.label, s.field === "amount" ? d.hAmount : d.hCount]);
+      const height = Math.max(...groups.map((g) => g.length));
+      const data = add({ name: t().data, head: dataHead,
+        body: Array.from({ length: height }, (_, i) => groups.flatMap((g) => g[i] || ["", ""])) });
+      const defs = specs.map((s, i) => ({ type: s.type, title: s.title, sheet: data.name, col: i * 2,
+        cats: groups[i].map((x) => x[0]), vals: groups[i].map((x) => x[1]) }));
+
+      const rels = (list) => `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${list.map(([type, target], i) =>
+        `<Relationship Id="rId${i + 1}" Type="${NS_R}/${type}" Target="${target}"/>`).join("")}</Relationships>`;
+      const over = (part, type) => `<Override PartName="${part}" ContentType="${CT}${type}+xml"/>`;
+      const anchor = (i) => {
+        const col = (i % 2) * 10, row = Math.floor(i / 2) * 23;
+        const at = (tag, c, r) => `<xdr:${tag}><xdr:col>${c}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${r}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:${tag}>`;
+        return `<xdr:twoCellAnchor>${at("from", col, row + 1)}${at("to", col + 9, row + 22)}<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${i + 2}" name="Chart ${i + 1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="rId${i + 1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>`;
+      };
+      const chartSheet = sheets.indexOf(charts) + 1;
+      const files = [
+        ["[Content_Types].xml", `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${
+          over("/xl/workbook.xml", "spreadsheetml.sheet.main") + over("/xl/styles.xml", "spreadsheetml.styles") +
+          sheets.map((_, i) => over(`/xl/worksheets/sheet${i + 1}.xml`, "spreadsheetml.worksheet")).join("") +
+          over("/xl/drawings/drawing1.xml", "drawing") + defs.map((_, i) => over(`/xl/charts/chart${i + 1}.xml`, "drawingml.chart")).join("")}</Types>`],
+        ["_rels/.rels", rels([["officeDocument", "xl/workbook.xml"]])],
+        ["xl/workbook.xml", `${HEAD}<workbook xmlns="${NS_M}" xmlns:r="${NS_R}"><bookViews><workbookView/></bookViews><sheets>${sheets.map((s, i) =>
+          `<sheet name="${xe(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`],
+        ["xl/_rels/workbook.xml.rels", rels([...sheets.map((_, i) => ["worksheet", `worksheets/sheet${i + 1}.xml`]), ["styles", "styles.xml"]])],
+        ["xl/styles.xml", stylesXml()],
+        ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s, s.drawing)]),
+        [`xl/worksheets/_rels/sheet${chartSheet}.xml.rels`, rels([["drawing", "../drawings/drawing1.xml"]])],
+        ["xl/drawings/drawing1.xml", `${HEAD}<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="${NS_A}" xmlns:r="${NS_R}">${defs.map((_, i) => anchor(i)).join("")}</xdr:wsDr>`],
+        ["xl/drawings/_rels/drawing1.xml.rels", rels(defs.map((_, i) => ["chart", `../charts/chart${i + 1}.xml`]))],
+        ...defs.map((c, i) => [`xl/charts/chart${i + 1}.xml`, chartXml(c)])
+      ];
+      return zip(files);
+    }
+
+    function exportStyled() {
+      if (!aggRows.length) { $("statusMsg").textContent = tr().needData; return; }
+      const url = URL.createObjectURL(buildWorkbook());
+      const a = document.createElement("a"); a.href = url; a.download = "raport-jwan.xlsx"; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      $("statusMsg").textContent = t().ok;
+    }
+    const xb = make(`<button type="button" class="btn btn-accent" id="xExcel"></button>`);
+    xb.onclick = () => { try { exportStyled(); } catch (e) { $("statusMsg").textContent = String(e.message || e); } };
+    $("btnExport").after(xb);
+    $("btnExport").hidden = true; /* only the styled export remains */
+
+    /* --- language --- */
+    function words() {
+      const d = t();
+      const set = { xTCharts:d.charts, xLFont:d.font, xLSize:d.size, xDark:d.dark, xPrint:d.print, xExcel:d.excel, xTShare:d.share, xTDur:d.dur, xTMonth:d.month,
+                    xTPivot:d.pivot, xLItem:d.item, xLDisc:d.disc, xMake:d.make };
+      Object.keys(set).forEach((id) => { $(id).textContent = set[id]; });
+      search.placeholder = d.search;
+      document.querySelectorAll(".x-png").forEach((b) => { b.textContent = d.png; });
+      if ($("xDisc").options.length) $("xDisc").options[0].textContent = d.auto;
+      if (pivot) buildPivot();
+    }
+    const baseLang = switchLang;
+    switchLang = function (code) { baseLang(code); words(); };
+    words();
+  })();
   </script>
 </body>
 </html>
