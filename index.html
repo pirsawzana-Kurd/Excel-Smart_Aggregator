@@ -677,7 +677,6 @@
     let wbRaw = null;
     let fileQueued = null;
     let rowsAll = [];
-    let headerRowUsed = 1;
     let colsAll = [];
     let aggRows = [];
     let filtRows = [];
@@ -789,7 +788,8 @@
       $("descSel").value = headers.find((h) => String(h).trim() === "تعرفه") || pick(["تعرفه", "شرح", "کاڵا", "کالا", "نام", "عنوان"]) || headers[0] || "";
       $("decileSel").value = pick(["دهک", "گروه", "پۆل"]);
       $("monthSel").value = pick(["ماه", "مانگ"]);
-      $("countSel").value = pick(["تعداد", "ژمارە", "عدد"]) || headers[0] || "";
+      $("countSel").insertAdjacentHTML("afterbegin", `<option value="">${langNow === "fa" ? "— تعداد دفعات (هر ردیف ۱) —" : "— ژمارەی جار (هەر ڕیزێک ١) —"}</option>`);
+      $("countSel").value = pick(["تعداد", "ژمارە", "عدد"]) || "";
       $("amountSel").value = pick(["مبلغ", "پارە", "قیمت", "جمع"]) || headers[0] || "";
     }
 
@@ -818,96 +818,23 @@
       return labelled || (noText && mostlyEmpty);
     }
 
-    // ===== بەروار: ستوونی بەروار دەدۆزێتەوە و ستوونی «مانگ» (ساڵ/مانگ) زیاد دەکات =====
-    function g2j(gy, gm, gd) {
-      const gdm = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
-      let jy = gy <= 1600 ? 0 : 979; gy -= gy <= 1600 ? 621 : 1600;
-      const gy2 = gm > 2 ? gy + 1 : gy;
-      let days = 365 * gy + Math.floor((gy2 + 3) / 4) - Math.floor((gy2 + 99) / 100) + Math.floor((gy2 + 399) / 400) - 80 + gd + gdm[gm - 1];
-      jy += 33 * Math.floor(days / 12053); days %= 12053;
-      jy += 4 * Math.floor(days / 1461); days %= 1461;
-      if (days > 365) { jy += Math.floor((days - 1) / 365); days = (days - 1) % 365; }
-      const jm = days < 186 ? 1 + Math.floor(days / 31) : 7 + Math.floor((days - 186) / 30);
-      return [jy, jm, 1 + (days < 186 ? days % 31 : (days - 186) % 30)];
-    }
-    const DATE_HINT = /تاریخ|بەروار|ڕێکەوت|date|روز/i;
-    function ymOf(v, hinted) {
-      if (typeof v === "number") {
-        if (!hinted || v < 20000 || v > 70000) return null;
-        const d = new Date(Math.round((v - 25569) * 86400000));
-        const [jy, jm] = g2j(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
-        return `${jy}/${String(jm).padStart(2, "0")}`;
-      }
-      const m = normDigits(v).trim().match(/^(\d{4})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{1,2})/);
-      if (!m) return null;
-      const y = +m[1], mo = +m[2];
-      if (mo < 1 || mo > 12 || !((y >= 1300 && y <= 1500) || (y >= 1900 && y <= 2100))) return null;
-      return `${y}/${String(mo).padStart(2, "0")}`;
-    }
-    function addMonthCols(rows) {
-      if (!rows.length) return [];
-      const added = [];
-      Object.keys(rows[0]).forEach((h) => {
-        const hinted = DATE_HINT.test(h);
-        let f = 0, ok = 0;
-        rows.slice(0, 2000).forEach((r) => { const v = r[h]; if (v === "" || v === null || v === undefined) return; f++; if (ymOf(v, hinted)) ok++; });
-        if (!f || ok < f * 0.8) return;
-        const nh = `${h} (${langNow === "fa" ? "ماه" : "مانگ"})`;
-        rows.forEach((r) => { r[nh] = ymOf(r[h], hinted) || ""; });
-        added.push(nh);
-      });
-      return added;
-    }
-
     function loadSheet(name) {
       if (typeof XLSX === "undefined") {
         $("statusMsg").textContent = tr().libFail;
         return;
       }
       const ws = wbRaw.Sheets[name];
-      // سەردێڕی ڕاستەقینە خۆکارانە بدۆزەرەوە (ئەگەر سەرەوەی شیتەکە ناونیشان یان خانەی تێکەڵکراو بێت)
-      const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "", raw: true });
-      // ڕیزی سەردێڕ = ئەو ڕیزەی لە ١٥ ڕیزی سەرەتا زۆرترین خانەی دەقی هەیە (هاوشان بوو، یەکەمیان)
-      let hRow = 0, best = 0;
-      matrix.slice(0, 15).forEach((row, i) => {
-        const n = row.filter((v) => typeof v === "string" && v.trim() !== "").length;
-        if (n > best) { best = n; hRow = i; }
-      });
-      // سەردێڕی دوو ئاستی: ڕیزی سەرەوە (گروپ، بە خانەی تێکەڵکراو) بە ڕاست/چەپدا پڕ دەکرێتەوە و لەگەڵ ناوی ستوون دەنووسرێت
-      let upper = null;
-      if (hRow > 0) {
-        const up = matrix[hRow - 1] || [];
-        const upN = up.filter((v) => typeof v === "string" && v.trim() !== "").length;
-        const loN = (matrix[hRow] || []).filter((v) => typeof v === "string" && v.trim() !== "").length;
-        if (upN >= 2 && loN > upN) {
-          let last = "";
-          upper = (matrix[hRow] || []).map((_, i) => { const u = typeof up[i] === "string" ? up[i].trim() : ""; if (u) last = u; return last; });
-        }
-      }
-      const used = {};
-      const heads = (matrix[hRow] || []).map((v, i) => {
-        let h = String(v).trim() || `ستوون ${i + 1}`;
-        if (upper && upper[i] && String(v).trim() && upper[i] !== h) h = `${upper[i]} — ${h}`;
-        if (used[h]) h = `${h} (${++used[h]})`; else used[h] = 1;
-        return h;
-      });
-      rowsAll = matrix.slice(hRow + 1).map((row) => {
-        const o = {};
-        heads.forEach((h, i) => { o[h] = row[i] === undefined ? "" : row[i]; });
-        return o;
-      });
-      headerRowUsed = hRow + 1;
+      rowsAll = XLSX.utils.sheet_to_json(ws, { defval: "" });
       // ڕیزی «کۆی گشتی»ی ناو فایلەکە داتا نییە؛ نەژمێردرێت
+      // ڕیزی قاڵبی بەتاڵ (تەنیا ژمارەی ڕیز یان سفر) داتا نییە
+      rowsAll = rowsAll.filter((r) => Object.entries(r).some(([k, v]) => !/ردیف|ریز|^#$/.test(k) && !["", "0"].includes(String(v).trim())));
       const before = rowsAll.length;
       rowsAll = rowsAll.filter((r) => !isTotalRow(r));
       const skipped = before - rowsAll.length;
-      const monthCols = addMonthCols(rowsAll);
       colsAll = rowsAll.length ? Object.keys(rowsAll[0]) : [];
       fillColSelects(colsAll);
       $("statusMsg").textContent = tr().loaded(name, rowsAll.length, colsAll.length) +
-        (monthCols.length ? (langNow === "fa" ? ` ستون ماه افزوده شد: ${monthCols.join("، ")}.` : ` ستوونی مانگ زیاد کرا: ${monthCols.join("، ")}.`) : "") +
-        (headerRowUsed > 1 ? (langNow === "fa" ? ` سرستون‌ها از ردیف ${headerRowUsed} خوانده شد.` : ` سەردێڕەکان لە ڕیزی ${headerRowUsed} خوێندرانەوە.`) : "") +
-        (skipped ?" " + (langNow === "fa" ? `${skipped} ردیف «جمع» شمرده نشد.` : `${skipped} ڕیزی «کۆی گشتی» نەژمێردرا.`) : "");
+        (skipped ? " " + (langNow === "fa" ? `${skipped} ردیف «جمع» شمرده نشد.` : `${skipped} ڕیزی «کۆی گشتی» نەژمێردرا.`) : "");
     }
 
     $("excelFile").addEventListener("change", (e) => {
@@ -1006,14 +933,6 @@
       const kCnt = $("countSel").value;
       const kAmt = $("amountSel").value;
 
-      // ئەگەر ستوونی ژمارە یان بڕ هەمان ستوونی وەسف بێت، ئەنجامەکە هەمووی سفر دەبێت
-      if (kCnt === kDesc || kAmt === kDesc) {
-        $("statusMsg").textContent = langNow === "fa"
-          ? "ستون «تعداد» یا «مبلغ» با ستون شرح یکی است؛ ستون‌ها را درست انتخاب کنید (یا فایل ساختار جدول ساده ندارد)."
-          : "ستوونی «ژمارە» یان «بڕ» هەمان ستوونی وەسفە؛ ستوونەکان ڕاست هەڵبژێرە (یان فایلەکە خشتەی ئاسایی نییە).";
-        return;
-      }
-
       const map = new Map();
       const total = rowsAll.length;
       const chunk = 25000;
@@ -1026,7 +945,7 @@
         for (let i = idx; i < end; i++) {
           const r = rowsAll[i];
           const month = kMon ? String(r[kMon]).trim() || d.gen : d.gen;
-          const cnt = Number(normDigits(r[kCnt]).replace(/,/g, "")) || 0;
+          const cnt = kCnt ? Number(normDigits(r[kCnt]).replace(/,/g, "")) || 0 : 1;
           const amt = Number(normDigits(r[kAmt]).replace(/,/g, "")) || 0;
           const attr = parseAttrs(r[kDesc] ?? "", kDec ? r[kDec] : "");
           const key = `${month}||${attr.decile}||${attr.duration}||${attr.discount}`;
@@ -1410,7 +1329,7 @@
         const name = String(r[kItem]).trim() || "—", d = discLabel(r, kDisc);
         discs.add(d);
         if (!items.has(name)) items.set(name, { name, cnt: 0, amt: 0, by: new Map() });
-        const it = items.get(name), c = num(r[kCnt]), a = num(r[kAmt]);
+        const it = items.get(name), c = kCnt ? num(r[kCnt]) : 1, a = num(r[kAmt]);
         it.cnt += c; it.amt += a; it.by.set(d, (it.by.get(d) || 0) + c);
       });
       pivot = { discs: Array.from(discs).sort((a, b) => String(a).localeCompare(String(b), "fa", { numeric: true })),
@@ -1464,14 +1383,14 @@
     function sheetXml(s, hasDrawing) {
       const cell = (v, r, c, style, formula) => {
         const ref = colName(c) + r;
-        if (typeof v === "number") return `<c r="${ref}" s="${style + 1}">${formula ? `<f>${formula}</f>` : ""}<v>${v}</v></c>`;
+        if (typeof v === "number") return `<c r="${ref}" s="${Number.isInteger(v) ? style + 1 : style}">${formula ? `<f>${formula}</f>` : ""}<v>${v}</v></c>`;
         return `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
       };
       const rows = [`<row r="1" ht="32" customHeight="1">${s.head.map((v, c) => `<c r="${colName(c)}1" s="1" t="inlineStr"><is><t>${xe(v)}</t></is></c>`).join("")}</row>`];
       s.body.forEach((line, i) => rows.push(`<row r="${i + 2}" ht="22" customHeight="1">${line.map((v, c) => cell(v, i + 2, c, i % 2 ? 4 : 2)).join("")}</row>`));
       const last = s.body.length + 1;
       if (s.foot) rows.push(`<row r="${last + 1}" ht="24" customHeight="1">${s.foot.map((v, c) =>
-        cell(v, last + 1, c, 6, typeof v === "number" && s.body.length ? `SUM(${colName(c)}2:${colName(c)}${last})` : "")).join("")}</row>`);
+        cell(v, last + 1, c, 6, typeof v === "number" && s.body.length && !s.noFormula ? `SUM(${colName(c)}2:${colName(c)}${last})` : "")).join("")}</row>`);
       const widths = s.head.map((h, c) => {
         const longest = s.body.reduce((a, r) => Math.max(a, String(r[c]).length), String(s.foot ? s.foot[c] : "").length);
         return Math.min(55, Math.max(12, longest + 6, String(h).length + 4));
@@ -1614,215 +1533,375 @@ ${hasDrawing ? '<drawing r:id="rId1"/>' : ""}</worksheet>`;
     $("btnExport").after(xb);
     $("btnExport").hidden = true; /* only the styled export remains */
 
-    /* ===== پۆختەی گشتی: بۆ هەر فایلێکی ئێکسڵ (پارە، کاڵا، هەر شتێک) ===== */
+    /* ================= شیکاری گشتی: هەر جۆرە فایلێک ================= */
     const G = {
-      ckb: { title:"پۆختەی خۆکاریی هەر فایلێک", grp:"کۆکردنەوە بەپێی ستوونی", val:"ژماردن / کۆکردنی ستوونی", cntOnly:"— تەنیا ژمارەی ڕیز —",
-             prof:"ناسنامەی ستوونەکان", col:"ستوون", type:"جۆر", filled:"پڕ", uniq:"جیاواز", sum:"کۆ", avg:"تێکڕا", min:"کەمترین", max:"زۆرترین", top:"باوترین نرخەکان",
-             num:"ژمارە", txt:"دەق", rows:"ڕیز", cols:"ستوون", numCols:"ستوونی ژمارەیی", n:"ژمارە", share:"بەش", exp:"داگرتنی ئێکسڵی پۆختە",
-             none:"هیچ ستوونێکی گونجاو بۆ کۆکردنەوە نییە.", dataSheet:"داتا", sheetP:"پۆختە", sheetG:"کۆکراوە", sheetC:"چارت", ok:"ئێکسڵی پۆختە دابەزی.", chartT:"٢٠ ئەنجامی سەرەوە", hdrRow:"ڕیزی سەردێڕ", sheetName:"شیت", open:"شیکاری ئەم شیتە" },
-      fa:  { title:"خلاصه خودکار هر فایل", grp:"تجمیع بر اساس ستون", val:"شمارش / جمع ستون", cntOnly:"— فقط تعداد ردیف —",
-             prof:"مشخصات ستون‌ها", col:"ستون", type:"نوع", filled:"پر", uniq:"متمایز", sum:"جمع", avg:"میانگین", min:"کمترین", max:"بیشترین", top:"پرتکرارترین مقادیر",
-             num:"عددی", txt:"متنی", rows:"ردیف", cols:"ستون", numCols:"ستون عددی", n:"تعداد", share:"سهم", exp:"دانلود اکسل خلاصه",
-             none:"ستون مناسبی برای تجمیع نیست.", dataSheet:"داده", sheetP:"خلاصه", sheetG:"تجمیع", sheetC:"نمودار", ok:"اکسل خلاصه دانلود شد.", chartT:"۲۰ نتیجه برتر", hdrRow:"ردیف سرستون", sheetName:"شیت", open:"تحلیل این شیت" }
+      ckb: { title:"شیکاری گشتی — هەر جۆرە فایلێک", sheet:"شیت", g1:"گرووپکردن بەپێی (١)", g2:"گرووپکردن بەپێی (٢)", g3:"گرووپکردن بەپێی (٣)", fcol:"فلتەر: ستوون", fval:"فلتەر: بەها",
+             none:"— هیچ —", all:"هەموو", meas:"ستوونە ژمارەییەکان و جۆری ژماردن", sum:"کۆ", avg:"تێکڕا", min:"کەمترین", max:"زۆرترین", cnt:"ژمارەی پڕکراوە", uniq:"ژمارەی جیاواز",
+             rows:"ژمارەی ڕیز", total:"کۆی گشتی", prof:"ناسینی ستوونەکان", col:"ستوون", type:"جۆر", filled:"پڕ", empty:"بەتاڵ", bad:"نەخوێنراوە وەک ژمارە",
+             income:"کۆی داهات", expense:"کۆی خەرج / پرداختی", net:"جیاوازی (داهات − خەرج)",
+             T:{ bal:"ماندە (کۆ ناکرێتەوە)", num:"ژمارە", rate:"ڕێژە / نرخ", cat:"پۆل", time:"کات", id:"کۆد / ناسنامە", name:"ناو / دەق", blank:"بەتاڵ" },
+             cm:"ستوونی چارت", ct:"جۆری چارت", bar:"ستوونی", hbar:"ئاسۆیی", line:"هێڵی", pie:"بازنەیی", excel:"داگرتنی پۆختەی هەموو شیتەکان (.xlsx)",
+             skipped:"ڕیزی کۆ نەژمێردرا", badNote:"خانە نەخوێنرانەوە وەک ژمارە و نەخراونەتە ناو کۆ", unit:"ئاگاداری: ستوونی یەکە/جۆری پێوان هەیە؛ یەکە جیاوازەکان پێکەوە کۆ مەکەرەوە.",
+             shown:"تەنیا ٥٠٠ گرووپی یەکەم پیشان دراوە؛ لە ئێکسڵدا هەمووی هەیە.", noData:"ئەم شیتە داتای تێدا نییە.", charts:"چارتەکان", data:"داتای چارت", sumS:"پۆختە", other:"ئەوانی تر" },
+      fa:  { title:"تحلیل عمومی — هر نوع فایل", sheet:"شیت", g1:"گروه‌بندی بر اساس (۱)", g2:"گروه‌بندی بر اساس (۲)", g3:"گروه‌بندی بر اساس (۳)", fcol:"فیلتر: ستون", fval:"فیلتر: مقدار",
+             none:"— هیچ —", all:"همه", meas:"ستون‌های عددی و نوع محاسبه", sum:"جمع", avg:"میانگین", min:"کمترین", max:"بیشترین", cnt:"تعداد پرشده", uniq:"تعداد متمایز",
+             rows:"تعداد ردیف", total:"جمع کل", prof:"شناسایی ستون‌ها", col:"ستون", type:"نوع", filled:"پر", empty:"خالی", bad:"خوانده‌نشده به عنوان عدد",
+             income:"جمع درآمد", expense:"جمع پرداختی / هزینه", net:"تفاوت (درآمد − پرداخت)",
+             T:{ bal:"مانده (جمع نمی‌شود)", num:"عدد", rate:"نرخ / درصد", cat:"دسته", time:"زمان", id:"کد / شناسه", name:"نام / متن", blank:"خالی" },
+             cm:"ستون نمودار", ct:"نوع نمودار", bar:"ستونی", hbar:"افقی", line:"خطی", pie:"دایره‌ای", excel:"دانلود خلاصه تمام شیت‌ها (.xlsx)",
+             skipped:"ردیف جمع شمرده نشد", badNote:"خانه به عنوان عدد خوانده نشد و در جمع نیامد", unit:"توجه: ستون واحد وجود دارد؛ واحدهای متفاوت را با هم جمع نکنید.",
+             shown:"فقط ۵۰۰ گروه اول نمایش داده شده؛ در اکسل همه موجود است.", noData:"این شیت داده‌ای ندارد.", charts:"نمودارها", data:"داده نمودار", sumS:"خلاصه", other:"سایر" }
     };
-    const gt = () => G[langNow];
-    const parseNum = (v) => {
-      if (typeof v === "number") return isFinite(v) ? v : null;
-      if (v === "" || v === null || v === undefined) return null;
-      const s = normDigits(v).replace(/[٬,\s]/g, "").replace(/٫/g, ".").replace(/%$/, "");
-      return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : null;
-    };
-    const fmtN = (n) => (typeof n === "number" && isFinite(n)) ? n.toLocaleString("en-US", { maximumFractionDigits: 2 }) : "";
-    const ID_LIKE = /ردیف|ڕیز|شماره|کد|رەقەم|کۆد|^id$/i;
-    const MONEY = /مبلغ|بڕ|پارە|پووڵ|پول|قیمت|نرخ|وجه|جمع|کۆ|amount|price|total|sum/i;
-    let genCtx = null, genChart = null;
+    const g = () => G[langNow];
+    const AGGS = ["sum", "avg", "min", "max", "cnt", "uniq"];
+    let gBook = null, gCache = {}, gConf = {}, gName = "", gChart = null;
 
-    function profileCols() {
-      const out = [];
-      colsAll.forEach((h) => {
-        let filled = 0, numN = 0, sum = 0, mn = Infinity, mx = -Infinity; const freq = new Map();
-        for (const r of rowsAll) {
-          const v = r[h];
-          if (v === "" || v === null || v === undefined || String(v).trim() === "") continue;
-          filled++;
-          const n = parseNum(v);
-          if (n !== null) { numN++; sum += n; if (n < mn) mn = n; if (n > mx) mx = n; }
-          const k = String(v).trim();
-          if (freq.size < 5000 || freq.has(k)) freq.set(k, (freq.get(k) || 0) + 1);
-        }
-        if (!filled) return;
-        out.push({ h, filled, isNum: numN >= filled * 0.8, uniq: freq.size, sum, avg: numN ? sum / numN : 0, mn, mx,
-          top: Array.from(freq).sort((a, b) => b[1] - a[1]).slice(0, 3).map((x) => `${x[0]} (${x[1]})`).join("، ") });
+    function gNum(v) {
+      if (typeof v === "number") return Number.isFinite(v) ? v : null;
+      let s = normDigits(v).replace(/[\s‌‏‎,٬،]/g, "").replace(/٫/g, ".").replace(/[%٪]/g, "");
+      if (/^\(.+\)$/.test(s)) s = "-" + s.slice(1, -1);
+      return /^-?(\d+(\.\d*)?|\.\d+)$/.test(s) ? Number(s) : null;
+    }
+
+    function gRead(name) {
+      if (gCache[name]) return gCache[name];
+      const grid = XLSX.utils.sheet_to_json(wbRaw.Sheets[name], { header: 1, defval: "", blankrows: false });
+      const filled = (r) => r.filter((v) => String(v).trim() !== "").length;
+      /* header row: first of the top rows that is nearly as wide as the widest and mostly text */
+      const top = grid.slice(0, 15), widest = top.reduce((a, r) => Math.max(a, filled(r)), 0);
+      let h = top.findIndex((r) => filled(r) >= Math.max(1, widest * 0.7) && r.filter((v) => String(v).trim() && gNum(v) === null).length >= filled(r) * 0.6);
+      if (h < 0) h = 0;
+      const width = grid.reduce((a, r) => Math.max(a, r.length), 0), seen = {};
+      let heads = Array.from({ length: width }, (_, i) => String((grid[h] || [])[i] ?? "").trim() || `${g().col} ${i + 1}`);
+      heads = heads.map((x) => (seen[x] = (seen[x] || 0) + 1) > 1 ? `${x} (${seen[x]})` : x);
+      let rows = grid.slice(h + 1).filter((r) => filled(r));
+      const before = rows.length;
+      /* blank template rows (only a row number, zeros) are not data */
+      rows = rows.filter((r) => r.some((v, i) => !/ردیف|ریز|^#$/.test(heads[i] || "") && String(v).trim() !== "" && gNum(v) !== 0));
+      const real = rows.length;
+      rows = rows.filter((r) => !isTotalRow(Object.fromEntries(heads.map((_, i) => [i, r[i] ?? ""]))));
+      heads.forEach((label, i) => {
+        if (!/تاریخ|ڕێکەوت|date/i.test(label)) return;
+        rows = rows.map((r) => {
+          if (typeof r[i] !== "number" || r[i] < 20000 || r[i] > 80000) return r;
+          const copy = r.slice(); copy[i] = new Date(Math.round((r[i] - 25569) * 86400000)).toISOString().slice(0, 10); return copy;
+        });
       });
-      return out;
+      const cols = heads.map((label, i) => gProfile(label, rows.map((r) => r[i] ?? ""), i))
+        .filter((c) => c.filled);
+      return (gCache[name] = { name, rows, cols, skipped: real - rows.length });
     }
 
-    function groupBy(gh, vh) {
-      const m = new Map();
-      for (const r of rowsAll) {
-        const k = String(r[gh] ?? "").trim() || "—";
-        let e = m.get(k); if (!e) { e = { k, n: 0, sum: 0 }; m.set(k, e); }
-        e.n++;
-        if (vh) { const x = parseNum(r[vh]); if (x !== null) e.sum += x; }
-      }
-      const list = Array.from(m.values()).sort((a, b) => vh ? b.sum - a.sum : b.n - a.n);
-      const tot = list.reduce((a, b) => a + (vh ? b.sum : b.n), 0);
-      list.forEach((e) => { e.share = tot ? ((vh ? e.sum : e.n) / tot) * 100 : 0; e.avg = e.n ? e.sum / e.n : 0; });
-      return list;
+    function gProfile(label, values, i) {
+      const used = values.filter((v) => String(v).trim() !== ""), nums = used.map(gNum).filter((v) => v !== null);
+      const uniq = new Set(used.map((v) => String(v).trim())).size;
+      const numeric = used.length && nums.length / used.length >= 0.8;
+      const has = (re) => re.test(label);
+      let type;
+      if (!used.length) type = "blank";
+      else if (has(/شناسه|(^|\s)(کد|کۆد)(\s|$)|کدملی|کد ملی|ردیف|ریز|تلفن|موبایل|پلاک|(^|\s|_)id($|\s|_)|^#$/i)) type = "id";
+      else if (has(/^(سال|ساڵ|ماه|مانگ|تاریخ|ڕێکەوت|روز|ڕۆژ|فصل|وەرز|year|month|date)/i)) type = "time";
+      else if (has(/^(دهک|گروه|دسته|پۆل|گرووپ)/)) type = "cat";
+      else if (numeric && has(/مانده|موجودی|ماوە|باقی|balance/i)) type = "bal";
+      else if (numeric && has(/درصد|ڕێژە|رێژە|نرخ|میانگین|متوسط|تێکڕا|تراکم|فی |قیمت واحد|نرخی یەک|دما|پلەی گەرمی|سن$|تەمەن|rate|percent|price|[%٪]/i)) type = "rate";
+      else if (numeric) type = "num";
+      else type = uniq <= Math.max(50, used.length * 0.5) ? "cat" : "name";
+      const isNum = type === "num" || type === "rate";
+      return { i, label, type, uniq, mostlyNum: used.length > 0 && nums.length / used.length >= 0.5, notNum: used.length - nums.length, filled: used.length, empty: values.length - used.length,
+        bad: isNum ? used.length - nums.length : 0,
+        sum: type === "num" ? nums.reduce((a, b) => a + b, 0) : "",
+        avg: isNum && nums.length ? gRound(nums.reduce((a, b) => a + b, 0) / nums.length) : "",
+        min: isNum ? nums.reduce((a, b) => Math.min(a, b), Infinity) : "",
+        max: isNum ? nums.reduce((a, b) => Math.max(a, b), -Infinity) : "" };
+    }
+    const gRound = (n) => Math.round(n * 100) / 100;
+    const gIsUnit = (c) => /^(واحد|یەکە|یکا|unit)/i.test(c.label) && c.uniq > 1 && c.type !== "num";
+
+    function gDefault(info) {
+      const cats = info.cols.filter((c) => (c.type === "cat" || c.type === "time") && c.uniq > 1)
+        .sort((a, b) => (a.type === "time" ? 0 : 1) - (b.type === "time" ? 0 : 1) || a.uniq - b.uniq);
+      const name = info.cols.find((c) => c.type === "name");
+      const money = gMoney(info);
+      const desc = money && info.cols.find((c) => /شرح|بابەت|ناوی|عنوان|توضیح/.test(c.label) && (c.type === "cat" || c.type === "name"));
+      const groups = desc ? [desc.i] : cats.slice(0, 2).map((c) => c.i);
+      const unit = info.cols.find(gIsUnit);
+      if (unit && !groups.includes(unit.i)) groups.push(unit.i);
+      if (!groups.length && name) groups.push(name.i);
+      const meas = {};
+      info.cols.forEach((c) => { if (c.type === "num") meas[c.i] = "sum"; if (c.type === "rate" && !money) meas[c.i] = "avg"; });
+      return { groups, meas, fcol: "", fval: "" };
     }
 
-    const genPanel = make(`<section class="panel" id="xgPanel" style="display:none">
-      <div class="panel-header" id="xgTitle"></div>
-      <div class="stats-grid" id="xgStats"></div>
-      <div class="table-box" id="xgSheetsBox" style="display:none"><table id="xgSheets"></table></div>
+    /* a file that has both an income column and a payment column */
+    function gMoney(info) {
+      const find = (re) => info.cols.find((c) => c.type === "num" && re.test(c.label));
+      const expense = find(/پرداخت|خرج|هزینه|خەرج|مەسرەف/);
+      const income = find(/مبلغ|داهات|درآمد|دریافت|فروش|وەرگیراو/);
+      return expense && income && expense !== income ? { income, expense } : null;
+    }
+
+    function gAggregate(info, conf) {
+      const byI = Object.fromEntries(info.cols.map((c) => [c.i, c]));
+      const gcols = conf.groups.map((i) => byI[i]).filter(Boolean);
+      const mcols = Object.keys(conf.meas).map((i) => ({ c: byI[i], how: conf.meas[i] })).filter((m) => m.c);
+      const text = (r, i) => String(r[i] ?? "").trim() || "—";
+      const rows = conf.fcol !== "" && conf.fval !== "" ? info.rows.filter((r) => text(r, conf.fcol) === conf.fval) : info.rows;
+      const fresh = (keys) => ({ keys, n: 0, m: mcols.map(() => ({ s: 0, k: 0, lo: Infinity, hi: -Infinity, filled: 0, set: new Set() })) });
+      const map = new Map(), all = fresh([]);
+      rows.forEach((r) => {
+        const keys = gcols.map((c) => text(r, c.i)), key = JSON.stringify(keys);
+        if (!map.has(key)) map.set(key, fresh(keys));
+        [map.get(key), all].forEach((it) => {
+          it.n++;
+          mcols.forEach((m, j) => {
+            const raw = String(r[m.c.i] ?? "").trim(); if (!raw) return;
+            const a = it.m[j]; a.filled++; a.set.add(raw);
+            const v = gNum(r[m.c.i]); if (v === null) return;
+            a.s += v; a.k++; a.lo = Math.min(a.lo, v); a.hi = Math.max(a.hi, v);
+          });
+        });
+      });
+      const value = (a, how) => how === "cnt" ? a.filled : how === "uniq" ? a.set.size : !a.k ? 0 :
+        gRound(how === "sum" ? a.s : how === "avg" ? a.s / a.k : how === "min" ? a.lo : a.hi);
+      const line = (it) => [...it.keys, it.n, ...mcols.map((m, j) => value(it.m[j], m.how))];
+      const list = Array.from(map.values()).sort((a, b) => {
+        for (let i = 0; i < a.keys.length; i++) { const d = a.keys[i].localeCompare(b.keys[i], "fa", { numeric: true }); if (d) return d; }
+        return 0;
+      });
+      const head = [...gcols.map((c) => c.label), g().rows, ...mcols.map((m) => `${g()[m.how]} — ${m.c.label}`)];
+      if (!gcols.length) head.unshift(g().sumS);
+      const body = list.map((it) => gcols.length ? line(it) : [g().all, ...line(it)]);
+      const foot = [g().total, ...Array(Math.max(0, gcols.length - 1)).fill(""), ...line(all).slice(all.keys.length)];
+      return { head, body, foot, keyCount: Math.max(1, gcols.length), list, mcols };
+    }
+
+    /* one chart series: totals per value of the first group column */
+    function gSeries(info, conf, measure) {
+      const one = gAggregate(info, { ...conf, groups: conf.groups.slice(0, 1), meas: measure === "" ? {} : { [measure]: conf.meas[measure] } });
+      let pairs = one.body.map((r) => [String(r[0]), r[r.length - 1]]);
+      const label = one.head[one.head.length - 1];
+      return { label, pairs };
+    }
+    function gLimit(pairs, how, max) {
+      if (pairs.length <= max) return pairs;
+      const sorted = pairs.slice().sort((a, b) => b[1] - a[1]);
+      const keep = sorted.slice(0, max);
+      if (how === "sum" || how === "cnt" || how === undefined) keep.push([g().other, gRound(sorted.slice(max).reduce((a, p) => a + p[1], 0))]);
+      return keep;
+    }
+
+    const gp = make(`<section class="panel" id="gPanel" style="display:none">
+      <div class="panel-header" id="gTitle"></div>
       <div class="fields-grid">
-        <div class="field"><label for="xgGroup" id="xgLGroup"></label><select id="xgGroup"></select></div>
-        <div class="field"><label for="xgValue" id="xgLValue"></label><select id="xgValue"></select></div>
+        ${["gSheet","gG0","gG1","gG2","gFcol","gFval"].map((id) => `<div class="field"><label for="${id}" id="${id}L"></label><select id="${id}"></select></div>`).join("")}
       </div>
-      <div class="btn-row"><button type="button" class="btn btn-accent" id="xgExport"></button></div>
-      <div class="status-msg" id="xgNote"></div>
-      <div class="table-box"><table id="xgGrp"></table></div>
-      <div class="chart-card"><canvas id="xgChart"></canvas></div>
-      <div class="panel-header" id="xgProfTitle" style="margin-top:18px"></div>
-      <div class="table-box"><table id="xgProf"></table></div></section>`);
-    document.querySelector(".wrapper .panel").after(genPanel);
+      <p class="chart-heading" id="gMeasT" style="margin-top:16px"></p>
+      <div id="gMeas" class="x-tools"></div>
+      <div class="status-msg" id="gNote"></div>
+      <div class="stats-grid" id="gCards"></div>
+      <div class="table-box"><table id="gTable"></table></div>
+      <div class="fields-grid" style="margin-top:16px">
+        <div class="field"><label for="gCm" id="gCmL"></label><select id="gCm"></select></div>
+        <div class="field"><label for="gCt" id="gCtL"></label><select id="gCt"></select></div>
+      </div>
+      <div class="chart-card" style="margin-top:12px"><canvas id="gCanvas"></canvas></div>
+      <details style="margin-top:14px"><summary id="gProfT" style="cursor:pointer;font-weight:700"></summary><div class="table-box" style="margin-top:8px"><table id="gProf"></table></div></details>
+      <div class="btn-row"><button type="button" class="btn btn-accent" id="gExcel"></button></div></section>`);
+    document.querySelector(".wrapper > section:not(.x-tools)").after(gp);
 
-    function sheetOverview() {
-      const g = gt();
-      const names = wbRaw ? wbRaw.SheetNames : [];
-      if (names.length < 2) { $("xgSheetsBox").style.display = "none"; return; }
-      const cur = $("sheetSel").value;
-      const rows = names.map((nm) => {
-        const mx = XLSX.utils.sheet_to_json(wbRaw.Sheets[nm], { header: 1, defval: "", raw: true });
-        let hRow = 0, best = 0;
-        mx.slice(0, 15).forEach((r, i) => { const n = r.filter((v) => typeof v === "string" && v.trim() !== "").length; if (n > best) { best = n; hRow = i; } });
-        const body = mx.slice(hRow + 1);
-        const sample = body.slice(0, 2000);
-        const width = Math.max(0, ...mx.slice(hRow, hRow + 1).map((r) => r.length));
-        let numCols = 0, usedCols = 0;
-        for (let c = 0; c < width; c++) {
-          let f = 0, nn = 0;
-          sample.forEach((r) => { const v = r[c]; if (v === "" || v === undefined || v === null) return; f++; if (parseNum(v) !== null) nn++; });
-          if (f) { usedCols++; if (nn >= f * 0.8) numCols++; }
-        }
-        return { nm, hRow: hRow + 1, n: body.filter((r) => r.some((v) => v !== "")).length, usedCols, numCols };
-      });
-      $("xgSheetsBox").style.display = "block";
-      $("xgSheets").innerHTML = `<thead><tr>${[g.sheetName, g.hdrRow, g.rows, g.cols, g.numCols, ""].map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>` +
-        rows.map((r) => `<tr${r.nm === cur ? ' class="total-row"' : ""}><td>${esc(r.nm)}</td><td>${r.hRow}</td><td>${r.n.toLocaleString()}</td><td>${r.usedCols}</td><td>${r.numCols}</td>` +
-          `<td><button type="button" class="x-png xg-open" data-sheet="${esc(r.nm)}">${g.open}</button></td></tr>`).join("") + "</tbody>";
-      $("xgSheets").querySelectorAll(".xg-open").forEach((b) => b.addEventListener("click", () => {
-        $("sheetSel").value = b.dataset.sheet; loadSheet(b.dataset.sheet);
-      }));
+    const opt = (v, text, sel) => `<option value="${esc(v)}"${String(v) === String(sel) ? " selected" : ""}>${esc(text)}</option>`;
+    const cells = (arr, tag) => arr.map((v) => `<${tag}>${esc(typeof v === "number" ? v.toLocaleString("en-US", { maximumFractionDigits: 2 }) : v)}</${tag}>`).join("");
+    const grid = (head, body, foot) => `<thead><tr>${cells(head, "th")}</tr></thead><tbody>${body.map((r) => `<tr>${cells(r, "td")}</tr>`).join("")}${foot ? `<tr class="total-row">${cells(foot, "td")}</tr>` : ""}</tbody>`;
+    const profTable = (info) => ({
+      head: [g().col, g().type, g().filled, g().empty, g().uniq, g().bad, g().sum, g().avg, g().min, g().max],
+      body: info.cols.map((c) => [c.label, g().T[c.type], c.filled, c.empty, c.uniq, c.bad, ...[c.sum, c.avg, c.min, c.max].map((v) => Number.isFinite(v) ? v : "")]) });
+
+    function gControls() {
+      const info = gRead(gName), conf = gConf[gName] || (gConf[gName] = gDefault(info)), d = g();
+      const colOpts = (sel) => opt("", d.none, sel) + info.cols.map((c) => opt(c.i, c.label, sel)).join("");
+      $("gSheet").innerHTML = wbRaw.SheetNames.map((n) => opt(n, n, gName)).join("");
+      [0, 1, 2].forEach((k) => { $("gG" + k).innerHTML = colOpts(conf.groups[k] ?? ""); });
+      $("gFcol").innerHTML = colOpts(conf.fcol);
+      const vals = conf.fcol === "" ? [] : Array.from(new Set(info.rows.map((r) => String(r[conf.fcol] ?? "").trim() || "—")))
+        .sort((a, b) => a.localeCompare(b, "fa", { numeric: true })).slice(0, 2000);
+      $("gFval").innerHTML = opt("", d.all, conf.fval) + vals.map((v) => opt(v, v, conf.fval)).join("");
+      $("gMeas").innerHTML = info.cols.filter((c) => c.type !== "blank").map((c) =>
+        `<label>${esc(c.label)} <select data-col="${c.i}">${opt("", d.none, conf.meas[c.i] ?? "")}${(c.type === "num" || c.type === "rate" || c.mostlyNum ? AGGS : ["cnt", "uniq"]).map((a) => opt(a, d[a], conf.meas[c.i] ?? "")).join("")}</select></label>`).join("");
+      const keys = Object.keys(conf.meas), cur = $("gCm").value;
+      $("gCm").innerHTML = opt("", d.rows, cur) + keys.map((i) => { const c = info.cols.find((x) => x.i === Number(i)); return opt(i, `${d[conf.meas[i]]} — ${c.label}`, cur); }).join("");
+      if (!keys.includes(cur)) $("gCm").value = keys[0] ?? "";
+      const type = $("gCt").value || "bar";
+      $("gCt").innerHTML = ["bar", "hbar", "line", "pie"].map((k) => opt(k, d[k], type)).join("");
+      gShow();
     }
 
-    function genRender() {
-      const g = gt();
-      if (!rowsAll.length) { genPanel.style.display = "none"; return; }
-      genPanel.style.display = "block";
-      const prevG = $("xgGroup").value, prevV = $("xgValue").value;
-      const prof = profileCols();
-      $("xgTitle").textContent = g.title; $("xgLGroup").textContent = g.grp; $("xgLValue").textContent = g.val;
-      $("xgExport").textContent = g.exp; $("xgProfTitle").textContent = g.prof;
-      let cand = prof.filter((p) => !p.isNum && p.uniq >= 2 && p.uniq <= 500);
-      if (!cand.length) cand = prof.filter((p) => p.uniq >= 2 && p.uniq <= 500);
-      const nums = prof.filter((p) => p.isNum);
-      $("xgGroup").innerHTML = cand.map((p) => `<option value="${esc(p.h)}">${esc(p.h)}</option>`).join("");
-      $("xgValue").innerHTML = `<option value="">${g.cntOnly}</option>` + nums.map((p) => `<option value="${esc(p.h)}">${esc(p.h)}</option>`).join("");
-      const defG = (cand.filter((p) => p.uniq <= 30 && !p.isNum).sort((a, b) => a.uniq - b.uniq)[0] || cand[0] || {}).h || "";
-      const okNums = nums.filter((p) => !ID_LIKE.test(p.h));
-      const defV = (okNums.find((p) => MONEY.test(p.h)) || okNums[0] || {}).h || "";
-      $("xgGroup").value = cand.some((p) => p.h === prevG) ? prevG : defG;
-      $("xgValue").value = nums.some((p) => p.h === prevV) || prevV === "" && $("xgValue").options.length && prevG ? prevV : defV;
-      genCtx = { prof, list: [], gh: $("xgGroup").value, vh: $("xgValue").value };
-      $("xgStats").innerHTML = [[g.rows, rowsAll.length], [g.cols, prof.length], [g.numCols, nums.length]]
-        .map(([l, v]) => `<div class="stat-card"><span class="stat-label">${l}</span><strong class="stat-value">${v.toLocaleString()}</strong></div>`).join("");
-      $("xgProf").innerHTML = `<thead><tr>${[g.col, g.type, g.filled, g.uniq, g.sum, g.avg, g.min, g.max, g.top].map((x) => `<th>${x}</th>`).join("")}</tr></thead><tbody>` +
-        prof.map((p) => `<tr><td>${esc(p.h)}</td><td>${p.isNum ? g.num : g.txt}</td><td>${p.filled.toLocaleString()}</td><td>${p.uniq.toLocaleString()}</td>` +
-          (p.isNum ? `<td>${fmtN(p.sum)}</td><td>${fmtN(p.avg)}</td><td>${fmtN(p.mn)}</td><td>${fmtN(p.mx)}</td>` : "<td></td><td></td><td></td><td></td>") +
-          `<td>${esc(p.top)}</td></tr>`).join("") + "</tbody>";
-      genGroup();
-      try { sheetOverview(); } catch (e) { $("xgSheetsBox").style.display = "none"; }
-    }
-
-    function genGroup() {
-      const g = gt();
-      const gh = $("xgGroup").value, vh = $("xgValue").value;
-      if (!gh) { $("xgNote").textContent = g.none; $("xgGrp").innerHTML = ""; return; }
-      $("xgNote").textContent = "";
-      const list = groupBy(gh, vh);
-      genCtx.list = list; genCtx.gh = gh; genCtx.vh = vh;
-      const head = vh ? [gh, `${g.sum} — ${vh}`, g.n, g.avg, g.share] : [gh, g.n, g.share];
-      const row = (e) => vh ? [e.k, fmtN(e.sum), e.n.toLocaleString(), fmtN(e.avg), e.share.toFixed(1) + "%"] : [e.k, e.n.toLocaleString(), e.share.toFixed(1) + "%"];
-      const totN = list.reduce((a, b) => a + b.n, 0), totS = list.reduce((a, b) => a + b.sum, 0);
-      $("xgGrp").innerHTML = `<thead><tr>${head.map((x) => `<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>` +
-        list.slice(0, 300).map((e) => `<tr>${row(e).map((c) => `<td>${esc(c)}</td>`).join("")}</tr>`).join("") +
-        `<tr class="total-row">${(vh ? [g.n === "" ? "" : "Σ", fmtN(totS), totN.toLocaleString(), "", "100%"] : ["Σ", totN.toLocaleString(), "100%"]).map((c) => `<td>${esc(c)}</td>`).join("")}</tr></tbody>`;
+    function gShow() {
+      const info = gRead(gName), conf = gConf[gName], d = g();
+      const res = gAggregate(info, conf);
+      $("gTable").innerHTML = info.rows.length ? grid(res.head, res.body.slice(0, 500), res.foot) : "";
+      const bad = info.cols.reduce((a, c) => a + (c.bad || (["sum", "avg", "min", "max"].includes(conf.meas[c.i]) ? c.notNum : 0)), 0), notes = [];
+      if (!info.rows.length) notes.push(d.noData);
+      if (info.skipped) notes.push(`${info.skipped} ${d.skipped}`);
+      if (bad) notes.push(`⚠ ${bad} ${d.badNote}`);
+      if (info.cols.some(gIsUnit)) notes.push(d.unit);
+      if (res.body.length > 500) notes.push(d.shown);
+      $("gNote").textContent = notes.join(" — ");
+      const money = gMoney(info);
+      let cards = "";
+      if (money) {
+        const total = (c) => info.rows.reduce((a, r) => a + (gNum(r[c.i]) || 0), 0);
+        const inc = total(money.income), exp = total(money.expense);
+        cards = [[`${d.income} (${money.income.label})`, inc], [`${d.expense} (${money.expense.label})`, exp], [d.net, inc - exp]]
+          .map(([label, v]) => `<div class="stat-card"><span class="stat-label">${esc(label)}</span><strong class="stat-value" dir="ltr">${v.toLocaleString("en-US")}</strong></div>`).join("");
+      }
+      $("gCards").innerHTML = cards;
+      const p = profTable(info);
+      $("gProf").innerHTML = grid(p.head, p.body);
       if (typeof Chart === "undefined") return;
-      const top = list.slice(0, 20);
-      if (genChart) genChart.destroy();
-      const font = getComputedStyle(document.body).fontFamily;
-      genChart = new Chart($("xgChart"), { type: "bar",
-        data: { labels: top.map((e) => e.k), datasets: [{ label: vh ? vh : g.n, data: top.map((e) => vh ? e.sum : e.n), backgroundColor: "#143252", borderRadius: 6 }] },
-        options: { responsive: true, plugins: { legend: { labels: { font: { family: font, size: 12.5 } } } },
-          scales: { x: { ticks: { font: { family: font, size: 11 } } }, y: { ticks: { font: { family: font, size: 11 } } } } } });
+      const key = $("gCm").value, s = gSeries(info, conf, key), type = $("gCt").value;
+      const pairs = gLimit(s.pairs, conf.meas[key], type === "pie" ? 9 : 30);
+      if (gChart) gChart.destroy();
+      gChart = new Chart($("gCanvas"), {
+        type: type === "pie" ? "doughnut" : type === "line" ? "line" : "bar",
+        data: { labels: pairs.map((x) => x[0]), datasets: [{ label: s.label, data: pairs.map((x) => x[1]), backgroundColor: type === "line" ? "#0f766e" : type === "pie" ? PALETTE : "#143252", borderColor: type === "line" ? "#0f766e" : "#fff" }] },
+        options: { responsive: true, animation: false, indexAxis: type === "hbar" ? "y" : "x" }
+      });
     }
-    $("xgGroup").addEventListener("change", genGroup);
-    $("xgValue").addEventListener("change", genGroup);
 
-    function buildGenericWorkbook() {
-      const g = gt(), { prof, list, gh, vh } = genCtx;
-      const sheets = [];
-      sheets.push({ name: g.sheetP, head: [g.col, g.type, g.filled, g.uniq, g.sum, g.avg, g.min, g.max, g.top], filter: true,
-        body: prof.map((p) => [p.h, p.isNum ? g.num : g.txt, p.filled, p.uniq, p.isNum ? fmtN(p.sum) : "", p.isNum ? fmtN(p.avg) : "", p.isNum ? fmtN(p.mn) : "", p.isNum ? fmtN(p.mx) : "", p.top]) });
-      const gBody = list.map((e) => vh ? [e.k, Math.round(e.sum * 100) / 100, e.n, Math.round(e.avg * 100) / 100, e.share.toFixed(1) + "%"] : [e.k, e.n, e.share.toFixed(1) + "%"]);
-      const gHead = vh ? [gh, `${g.sum} — ${vh}`, g.n, g.avg, g.share] : [gh, g.n, g.share];
-      const gFoot = vh ? [g.n === "" ? "" : "Σ", list.reduce((a, b) => a + b.sum, 0), list.reduce((a, b) => a + b.n, 0), "", "100%"] : ["Σ", list.reduce((a, b) => a + b.n, 0), "100%"];
-      const gSheet = { name: g.sheetG, head: gHead, body: gBody, foot: gFoot, filter: true }; sheets.push(gSheet);
-      const chartSheet = { name: g.sheetC, head: [], body: [], drawing: true }; sheets.push(chartSheet);
-      const keep = prof.map((p) => p.h);
-      sheets.push({ name: g.dataSheet, head: keep, filter: true,
-        body: rowsAll.slice(0, 20000).map((r) => keep.map((h) => { const v = r[h]; return typeof v === "number" ? (isFinite(v) ? v : "") : String(v ?? ""); })) });
-      const top = list.slice(0, 20), cats = top.map((e) => e.k), vals = top.map((e) => vh ? e.sum : e.n);
-      const defs = [{ type: "col", title: vh || g.n, sheet: gSheet.name, col: 0, cats, vals }];
-      if (list.length >= 2 && list.length <= 8) defs.push({ type: "pie", title: g.share, sheet: gSheet.name, col: 0, cats, vals });
-      const rels = (arr) => `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${arr.map(([type, target], i) =>
+    function gPack(sheets, defs) {
+      const rels = (list) => `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${list.map(([type, target], i) =>
         `<Relationship Id="rId${i + 1}" Type="${NS_R}/${type}" Target="${target}"/>`).join("")}</Relationships>`;
       const over = (part, type) => `<Override PartName="${part}" ContentType="${CT}${type}+xml"/>`;
+      const at = (tag, c, r) => `<xdr:${tag}><xdr:col>${c}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${r}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:${tag}>`;
       const anchor = (i) => {
-        const col = (i % 2) * 10, r0 = Math.floor(i / 2) * 23;
-        const at = (tag, c, r) => `<xdr:${tag}><xdr:col>${c}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${r}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:${tag}>`;
-        return `<xdr:twoCellAnchor>${at("from", col, r0 + 1)}${at("to", col + 9, r0 + 22)}<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${i + 2}" name="Chart ${i + 1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="rId${i + 1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>`;
+        const col = (i % 2) * 10, row = Math.floor(i / 2) * 23;
+        return `<xdr:twoCellAnchor>${at("from", col, row + 1)}${at("to", col + 9, row + 22)}<xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${i + 2}" name="Chart ${i + 1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="rId${i + 1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:twoCellAnchor>`;
       };
-      const ci = sheets.indexOf(chartSheet) + 1;
+      const chartSheet = sheets.findIndex((s) => s.drawing) + 1;
       return zip([
         ["[Content_Types].xml", `${HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${
           over("/xl/workbook.xml", "spreadsheetml.sheet.main") + over("/xl/styles.xml", "spreadsheetml.styles") +
           sheets.map((_, i) => over(`/xl/worksheets/sheet${i + 1}.xml`, "spreadsheetml.worksheet")).join("") +
-          over("/xl/drawings/drawing1.xml", "drawing") + defs.map((_, i) => over(`/xl/charts/chart${i + 1}.xml`, "drawingml.chart")).join("")}</Types>`],
+          (chartSheet ? over("/xl/drawings/drawing1.xml", "drawing") : "") + defs.map((_, i) => over(`/xl/charts/chart${i + 1}.xml`, "drawingml.chart")).join("")}</Types>`],
         ["_rels/.rels", rels([["officeDocument", "xl/workbook.xml"]])],
-        ["xl/workbook.xml", `${HEAD}<workbook xmlns="${NS_M}" xmlns:r="${NS_R}"><bookViews><workbookView/></bookViews><sheets>${sheets.map((s, i) =>
-          `<sheet name="${xe(String(s.name).replace(/[\\\/?*\[\]:']/g, "-").slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`],
+        ["xl/workbook.xml", `${HEAD}<workbook xmlns="${NS_M}" xmlns:r="${NS_R}"><bookViews><workbookView/></bookViews><sheets>${sheets.map((s, i) => `<sheet name="${xe(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`],
         ["xl/_rels/workbook.xml.rels", rels([...sheets.map((_, i) => ["worksheet", `worksheets/sheet${i + 1}.xml`]), ["styles", "styles.xml"]])],
         ["xl/styles.xml", stylesXml()],
         ...sheets.map((s, i) => [`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s, s.drawing)]),
-        [`xl/worksheets/_rels/sheet${ci}.xml.rels`, rels([["drawing", "../drawings/drawing1.xml"]])],
-        ["xl/drawings/drawing1.xml", `${HEAD}<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="${NS_A}" xmlns:r="${NS_R}">${defs.map((_, i) => anchor(i)).join("")}</xdr:wsDr>`],
-        ["xl/drawings/_rels/drawing1.xml.rels", rels(defs.map((_, i) => ["chart", `../charts/chart${i + 1}.xml`]))],
-        ...defs.map((c, i) => [`xl/charts/chart${i + 1}.xml`, chartXml(c)])
+        ...(chartSheet ? [
+          [`xl/worksheets/_rels/sheet${chartSheet}.xml.rels`, rels([["drawing", "../drawings/drawing1.xml"]])],
+          ["xl/drawings/drawing1.xml", `${HEAD}<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="${NS_A}" xmlns:r="${NS_R}">${defs.map((_, i) => anchor(i)).join("")}</xdr:wsDr>`],
+          ["xl/drawings/_rels/drawing1.xml.rels", rels(defs.map((_, i) => ["chart", `../charts/chart${i + 1}.xml`]))],
+          ...defs.map((c, i) => [`xl/charts/chart${i + 1}.xml`, chartXml(c)])
+        ] : [])
       ]);
     }
-    $("xgExport").onclick = () => {
+
+    function gWorkbook() {
+      const sheets = [], d = g();
+      /* numbers written without SUM formulas: averages and min/max must not be summed */
+      const add = (s) => {
+        const base = String(s.name).replace(/[\\\/?*\[\]:']/g, "-").slice(0, 31);
+        let safe = base, n = 2;
+        while (sheets.some((w) => w.name.toLowerCase() === safe.toLowerCase())) safe = base.slice(0, 26) + ` (${n++})`;
+        s.name = safe; sheets.push(s); return s;
+      };
+      wbRaw.SheetNames.forEach((name) => {
+        const info = gRead(name), money = gMoney(info);
+        if (money) {
+          const total = (c) => info.rows.reduce((a, r) => a + (gNum(r[c.i]) || 0), 0);
+          const inc = total(money.income), exp = total(money.expense);
+          add({ name: `${d.net.split(" (")[0]} ${name}`, head: [d.col, d.sum], noFormula: true,
+            body: [[`${d.income} (${money.income.label})`, inc], [`${d.expense} (${money.expense.label})`, exp], [d.net, inc - exp]] });
+        }
+        if (!info.rows.length) return;
+        const res = gAggregate(info, gConf[name] || (gConf[name] = gDefault(info)));
+        add({ name: `${d.sumS} ${name}`, head: res.head, body: res.body, foot: res.foot, filter: true, noFormula: true });
+        const p = profTable(info);
+        add({ name: `${d.col} ${name}`, head: p.head, body: p.body, filter: true });
+      });
+      /* up to four charts from the sheet on screen */
+      const info = gRead(gName), conf = gConf[gName], specs = [];
+      Object.keys(conf.meas).slice(0, 4).forEach((m) => specs.push({ m, group: conf.groups[0] }));
+      if (!specs.length) specs.push({ m: "", group: conf.groups[0] });
+      for (let k = 1; specs.length < 4 && k < conf.groups.length; k++) specs.push({ m: specs[0].m, group: conf.groups[k] });
+      while (specs.length < 4) specs.push({ ...specs[0] });
+      const types = ["col", "pie", "bar", "line"], byI = Object.fromEntries(info.cols.map((c) => [c.i, c]));
+      const series = specs.map((s, k) => {
+        const one = gSeries(info, { ...conf, groups: s.group === undefined ? [] : [s.group] }, s.m);
+        /* a doughnut only makes sense for additive values */
+        const additive = s.m === "" || conf.meas[s.m] === "sum" || conf.meas[s.m] === "cnt";
+        const type = types[k] === "pie" && !additive ? "col" : types[k];
+        const group = byI[s.group] ? byI[s.group].label : d.sumS;
+        return { type, group, label: one.label, pairs: gLimit(one.pairs, conf.meas[s.m], type === "pie" ? 9 : 30) };
+      }).filter((s, k, all) => s.pairs.length && all.findIndex((o) => o.type === s.type && o.label === s.label && o.group === s.group) === k);
+      if (series.length) {
+        const charts = { name: d.charts, head: [], body: [], drawing: true };
+        add(charts);
+        const height = Math.max(...series.map((s) => s.pairs.length));
+        const data = add({ name: d.data, head: series.flatMap((s) => [s.group, s.label]),
+          body: Array.from({ length: height }, (_, i) => series.flatMap((s) => s.pairs[i] || ["", ""])) });
+        const defs = series.map((s, i) => ({ type: s.type, title: `${s.label} / ${s.group}`, sheet: data.name, col: i * 2,
+          cats: s.pairs.map((x) => x[0]), vals: s.pairs.map((x) => x[1]) }));
+        return gPack(sheets, defs);
+      }
+      return gPack(sheets, []);
+    }
+
+    function gWords() {
+      const d = g();
+      const set = { gTitle:d.title, gSheetL:d.sheet, gG0L:d.g1, gG1L:d.g2, gG2L:d.g3, gFcolL:d.fcol, gFvalL:d.fval, gMeasT:d.meas, gCmL:d.cm, gCtL:d.ct, gProfT:d.prof, gExcel:d.excel };
+      Object.keys(set).forEach((id) => { $(id).textContent = set[id]; });
+      const fa = langNow === "fa";
+      if ($("xReload")) $("xReload").textContent = fa ? "⟳ فایل جدید" : "⟳ فایلی نوێ / نوێکردنەوە";
+      if ($("xIns")) $("xIns").textContent = fa ? "بخش دهک و تخفیف: نمایش / پنهان" : "بەشی دهک و داشکان: پیشاندان / شاردنەوە";
+    }
+    function gStart() {
+      if (gBook !== wbRaw) { gBook = wbRaw; gCache = {}; gConf = {}; }
+      gName = $("sheetSel").value || wbRaw.SheetNames[0];
+      gp.style.display = "block";
+      $("xIns").hidden = false;
+      setIns(colsAll.some((h) => /دهک|تعرفه|تخفیف|داشکان/.test(h)));
+      gControls();
+    }
+    const gBaseFill = fillColSelects;
+    fillColSelects = function (headers) { gBaseFill(headers); gStart(); };
+    const gBaseLang = switchLang;
+    switchLang = function (code) { gBaseLang(code); gWords(); if (gBook) { gCache = {}; gControls(); } };
+    $("gSheet").addEventListener("change", () => { gName = $("gSheet").value; gControls(); });
+    gp.addEventListener("change", (e) => {
+      const el = e.target, conf = gConf[gName];
+      if (!conf || el.id === "gSheet") return;
+      if (/^gG\d$/.test(el.id)) conf.groups = [0, 1, 2].map((k) => $("gG" + k).value).filter((v, i, a) => v !== "" && a.indexOf(v) === i).map(Number);
+      else if (el.id === "gFcol") { conf.fcol = el.value; conf.fval = ""; }
+      else if (el.id === "gFval") conf.fval = el.value;
+      else if (el.dataset.col !== undefined) { if (el.value) conf.meas[el.dataset.col] = el.value; else delete conf.meas[el.dataset.col]; }
+      gControls();
+    });
+    $("gExcel").onclick = () => {
       try {
-        if (!genCtx || !genCtx.gh) { $("xgNote").textContent = gt().none; return; }
-        const url = URL.createObjectURL(buildGenericWorkbook());
-        const a = document.createElement("a"); a.href = url; a.download = "pokhte.xlsx"; a.click();
+        const url = URL.createObjectURL(gWorkbook()), a = document.createElement("a");
+        a.href = url; a.download = "poxte-gshti.xlsx"; a.click();
         setTimeout(() => URL.revokeObjectURL(url), 2000);
-        $("xgNote").textContent = gt().ok;
-      } catch (e) { $("xgNote").textContent = String(e.message || e); }
+      } catch (e) { $("gNote").textContent = String(e.message || e); }
     };
-    const baseLoadSheet = loadSheet;
-    loadSheet = function (n) { baseLoadSheet(n); try { genRender(); } catch (e) { $("statusMsg").textContent += " " + (e.message || e); } };
+    gWords();
+
+    const reload = make(`<button type="button" id="xReload"></button>`);
+    reload.onclick = () => location.reload();
+    const showIns = make(`<button type="button" id="xIns" hidden></button>`);
+    $("xPrint").after(reload, showIns);
+
+    let insFile = true;
+    const insParts = () => [document.querySelector("#excelFile").closest("section").querySelector(".fields-grid"),
+      $("btnRun").parentNode, $("progTrack"), $("filterPanel"), $("resultPanel"), $("xPivotPanel"), $("xChartPanel")];
+    function setIns(on) {
+      insFile = on;
+      insParts().forEach((el) => el.classList.toggle("x-off", !on));
+      gWords();
+    }
+    showIns.onclick = () => setIns(!insFile);
+    document.head.appendChild(make(`<style>.x-off { display: none !important; }</style>`));
 
     /* --- language --- */
     function words() {
@@ -1834,7 +1913,6 @@ ${hasDrawing ? '<drawing r:id="rId1"/>' : ""}</worksheet>`;
       document.querySelectorAll(".x-png").forEach((b) => { b.textContent = d.png; });
       if ($("xDisc").options.length) $("xDisc").options[0].textContent = d.auto;
       if (pivot) buildPivot();
-      try { genRender(); } catch (e) {}
     }
     const baseLang = switchLang;
     switchLang = function (code) { baseLang(code); words(); };
