@@ -1,3 +1,27 @@
+💬 داواکارییەک لە هەمووان
+
+سڵاو هاوڕێیانی خۆشەویست 🌹
+ئەم پڕۆژەیە هێشتا بەردەوامە لە گەشەکردن. تکایە تاقی بکەنەوە و بیروڕا، کەموکووڕی و پێشنیارەکانتان بۆم بنێرن، تا کارەکانم جوانتر و کامڵتر بکەم.
+هەر تێبینییەک، بچووک یان گەورە، بۆم بەنرخە.
+
+👈 بۆ ناردن: بەشی Issues بکەنەوە و New issue هەڵبژێرن.
+
+سوپاس — خاڵۆ مەسعود
+
+---
+
+💬 A request to everyone
+
+Hello friends 🌹
+This project is still growing. Please try it and send me your feedback, bug reports and suggestions, so I can make my work better and more complete.
+Every note, big or small, is valuable to me.
+
+👉 To send one: open the Issues tab and click New issue.
+
+Thank you — Khalo Masoud
+
+
+
 # سامانەی گشتیی پۆخته‌ کردن و شیکاریی داتای گەورەی ئێکسڵ
 
 بەرنامەیەکی وێبی خێرا و دووزمانە (کوردی / فارسی) بۆ خوێندنەوە، کۆکردنەوە و شیکاریی فایلەکانی ئێکسڵ (`.xlsx`, `.xls`, `.csv`) ڕاستەوخۆ لەناو وێبگەڕ، بە بێ ناردنی داتا بۆ سێرڤەری دەرەکی.
