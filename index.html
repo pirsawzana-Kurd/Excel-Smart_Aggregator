@@ -1183,7 +1183,7 @@
     const t = () => X[langNow];
     const esc = (v) => String(v).replace(/[&<>"]/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
     const num = (v) => Number(normDigits(v).replace(/,/g, "")) || 0;
-    const PALETTE = ["#143252","#0f766e","#d97706","#b91c1c","#6d28d9","#0369a1","#65a30d","#be185d","#475569","#a16207"];
+    const PALETTE = ["#143252","#0f766e","#3b82a6","#5b9a8b","#6d7fcc","#7aa5c9","#6b9e5a","#8a7fb8","#475569","#4f8f9d"];
     const store = { get:(k) => { try { return localStorage.getItem(k); } catch (e) { return null; } },
                     set:(k,v) => { try { localStorage.setItem(k,v); } catch (e) {} } };
     const make = (html) => { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; };
